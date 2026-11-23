@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+  }
+
+  body {
+    @apply bg-white font-sans text-[15px] text-ink antialiased;
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-extrabold tracking-[-0.025em];
+    line-height: 1.12;
+  }
+
+  ::selection {
+    @apply bg-brand-600 text-white;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-[min(100%-40px,1180px)];
+  }
+
+  .section {
+    @apply py-16 lg:py-24;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1.5
+      text-[0.72rem] font-bold uppercase tracking-[0.12em] text-brand-600;
+  }
+
+  .body-text {
+    @apply max-w-[46ch] text-[0.96rem] text-ink-soft;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-transparent
+      px-6 py-3 text-[0.94rem] font-semibold whitespace-nowrap transition
+      hover:-translate-y-0.5;
+  }
+
+  .btn-dark {
+    @apply btn bg-brand-600 text-white shadow-glow hover:bg-brand-700;
+  }
+
+  .btn-outline {
+    @apply btn border-line bg-white text-ink hover:border-brand-600 hover:text-brand-600 hover:shadow-soft;
+  }
+
+  .btn-light {
+    @apply btn bg-white text-brand-700 hover:bg-brand-50;
+  }
+
+  .btn-outline-light {
+    @apply btn border-white/45 text-white hover:bg-white/15;
+  }
+
+  .link-quiet {
+    @apply text-sm font-medium text-ink-soft transition-colors hover:text-ink;
+  }
+
+  .link-arrow {
+    @apply inline-flex items-center gap-2 border-b border-brand-600 pb-[3px]
+      text-[0.86rem] font-semibold text-brand-600;
+  }
+
+  .field-label {
+    @apply text-[0.7rem] font-bold uppercase tracking-[0.05em] text-ink-muted;
+  }
+
+  .field-control {
+    @apply w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent p-0
+      text-[0.9rem] font-medium text-ink outline-none placeholder:font-normal placeholder:text-ink-muted;
+  }
+
+  .card {
+    @apply rounded-xl2 border border-line bg-white transition duration-300;
+  }
+
+  .card-hover {
+    @apply hover:-translate-y-1.5 hover:border-transparent hover:shadow-lift;
+  }
+}
