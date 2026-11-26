@@ -1,6 +1,7 @@
 import { ArrowRight, BedDouble, Bath, Maximize2, Heart, MapPin } from "lucide-react";
 import { useState } from "react";
 import { residences } from "../data/content";
+import AppLink from "./ui/AppLink";
 
 function ResidenceCard({ item }) {
   const [saved, setSaved] = useState(false);
@@ -87,13 +88,13 @@ export default function Residences() {
             </p>
           </div>
 
-          <a href="#" className="link-arrow group">
+          <AppLink to="/products" className="link-arrow group">
             Lihat semua listing
             <ArrowRight
               className="h-4 w-4 transition-transform group-hover:translate-x-1"
               aria-hidden="true"
             />
-          </a>
+          </AppLink>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

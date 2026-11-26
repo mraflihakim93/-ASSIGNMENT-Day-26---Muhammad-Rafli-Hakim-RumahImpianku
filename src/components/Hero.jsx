@@ -1,5 +1,6 @@
 import { ArrowRight, Search, BadgeCheck } from "lucide-react";
 import SearchBar from "./SearchBar";
+import AppLink from "./ui/AppLink";
 import { heroStats } from "../data/content";
 
 const avatars = [
@@ -41,20 +42,17 @@ export default function Hero({ onSearch }) {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-4">
-            <a
-              href="#/users"
-              className="btn-dark group"
-            >
+            <AppLink to="/users" className="btn-dark group">
               <Search className="h-4 w-4" aria-hidden="true" />
               Lihat daftar penjual
-            </a>
-            <a href="#/products" className="link-arrow group">
-              Contoh katalog properti
+            </AppLink>
+            <AppLink to="/products" className="link-arrow group">
+              Lihat katalog properti
               <ArrowRight
                 className="h-4 w-4 transition-transform group-hover:translate-x-1"
                 aria-hidden="true"
               />
-            </a>
+            </AppLink>
           </div>
 
           <dl className="mt-8 grid max-w-[30rem] grid-cols-3 gap-3">

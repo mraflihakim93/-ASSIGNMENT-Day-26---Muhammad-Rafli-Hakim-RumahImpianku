@@ -40,7 +40,9 @@ export default function UsersPage() {
     if (!isSearching) return list;
     const needle = query.trim().toLowerCase();
     return list.filter((user) =>
-      `${user.firstName} ${user.lastName} ${user.email} ${user.company?.name ?? ""}`
+      [user.name, user.firstName, user.lastName, user.email, user.username, user.city, user.title]
+        .filter(Boolean)
+        .join(" ")
         .toLowerCase()
         .includes(needle)
     );
@@ -70,7 +72,7 @@ export default function UsersPage() {
       <PageHeader
         eyebrow="Data penjual"
         title="Daftar penjual di RumahImpian"
-        description="Diambil langsung dari API. Tekan detail untuk melihat profil lengkap, kontak, dan properti yang sedang dijual."
+        description="Tekan detail untuk melihat profil agen, wilayah layanan, dan properti yang ditangani."
       />
 
       <div className="shell">
@@ -81,7 +83,7 @@ export default function UsersPage() {
               type="search"
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="Cari nama, email, atau perusahaan"
+              placeholder="Cari nama, email, atau wilayah"
               aria-label="Cari penjual"
               className="w-full border-0 bg-transparent py-2.5 text-[0.9rem] outline-none placeholder:text-ink-muted"
             />

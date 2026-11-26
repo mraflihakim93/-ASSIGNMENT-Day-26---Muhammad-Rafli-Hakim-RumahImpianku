@@ -20,6 +20,8 @@ export default function Logo({ className = "" }) {
         </svg>
       </span>
       <span>
+
+        
         Rumah<span className="text-brand-600">Impian</span>
       </span>
     </span>
