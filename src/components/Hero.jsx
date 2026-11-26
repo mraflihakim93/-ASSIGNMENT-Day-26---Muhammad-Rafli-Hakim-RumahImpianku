@@ -1,4 +1,4 @@
-import { BadgeCheck, Star } from "lucide-react";
+import { ArrowRight, Search, BadgeCheck } from "lucide-react";
 import SearchBar from "./SearchBar";
 import { heroStats } from "../data/content";
 
@@ -12,35 +12,56 @@ export default function Hero({ onSearch }) {
   return (
     <section
       id="home"
-      className="relative bg-[radial-gradient(900px_460px_at_88%_-8%,rgba(27,111,216,0.13),transparent_62%),radial-gradient(620px_340px_at_-5%_35%,rgba(145,188,255,0.14),transparent_60%),linear-gradient(180deg,#f8fafd_0%,#ffffff_82%)] pb-14 pt-9 lg:pb-20 lg:pt-12"
+      className="relative overflow-hidden border-b border-line bg-white"
     >
-      <div className="shell grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-x-12 lg:gap-y-10">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(52rem_28rem_at_86%_-10%,rgba(27,111,216,0.14),transparent_62%),radial-gradient(36rem_22rem_at_-6%_36%,rgba(145,188,255,0.16),transparent_62%)]"
+      />
+
+      <div className="shell grid items-center gap-10 pb-14 pt-10 lg:grid-cols-[1.04fr_0.96fr] lg:gap-x-14 lg:pb-20 lg:pt-14">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pl-2 pr-4 text-[0.8rem] font-semibold text-ink-soft shadow-soft">
             <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-50 text-brand-600">
               <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            3.180 keluarga sudah pindah lewat sini
+            Data langsung dari API, bukan angka karangan
           </span>
 
-          <h1 className="mt-5 text-[clamp(2.3rem,4.2vw,3.7rem)] leading-[1.06] tracking-[-0.04em]">
+          <h1 className="mt-5 text-[clamp(2.2rem,4.2vw,3.6rem)] leading-[1.07] tracking-[-0.04em]">
             Cari rumah,
             <br />
-            tanpa drama
-            <span className="text-brand-600">.</span>
+            tanpa drama<span className="text-brand-600">.</span>
           </h1>
 
           <p className="mt-4 max-w-[34rem] text-[1.02rem] text-ink-soft">
-            Lihat unit yang sudah kami cek ke lokasinya, bandingkan harganya dengan
-            pasaran, lalu ngobrol langsung sama agen yang pegang rumah itu. Nggak
-            ada call center yang nanya balik "mau cari apa ya, Kak?"
+            Setiap listing punya harga, kondisi, dan nama penjualnya. Anda bisa
+            cek sendiri sebelum memutuskan survei — bukan sekadar lihat foto
+            cantik lalu kecewa di lokasi.
           </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-4">
+            <a
+              href="#/users"
+              className="btn-dark group"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              Lihat daftar penjual
+            </a>
+            <a href="#/products" className="link-arrow group">
+              Contoh katalog properti
+              <ArrowRight
+                className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
 
           <dl className="mt-8 grid max-w-[30rem] grid-cols-3 gap-3">
             {heroStats.map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-xl border border-line bg-white/70 px-3.5 py-3 backdrop-blur-sm"
+                className="rounded-xl border border-line bg-white/80 px-3.5 py-3 backdrop-blur-sm"
               >
                 <dt className="sr-only">{stat.label}</dt>
                 <dd
@@ -59,8 +80,12 @@ export default function Hero({ onSearch }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-[520px] pb-6">
-          <div className="absolute -inset-3 -z-10 rounded-[32px] bg-gradient-to-br from-brand-200/50 via-brand-100/30 to-transparent blur-xl" />
-          <div className="aspect-[16/11] overflow-hidden rounded-xl3 shadow-card lg:aspect-[4/4.2]">
+          <div
+            aria-hidden="true"
+            className="absolute -inset-3 -z-10 rounded-[32px] bg-gradient-to-br from-brand-200/50 via-brand-100/30 to-transparent blur-xl"
+          />
+
+          <div className="aspect-[16/11] overflow-hidden rounded-xl3 shadow-card lg:aspect-[4/4.1]">
             <img
               src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80"
               alt="Rumah modern dengan taman"
@@ -68,7 +93,7 @@ export default function Hero({ onSearch }) {
             />
           </div>
 
-          <div className="absolute -bottom-1 left-2 flex animate-float items-center gap-3 rounded-xl2 bg-white p-2.5 pr-4 shadow-float lg:-left-6 lg:bottom-[54px]">
+          <div className="absolute -bottom-1 left-2 flex animate-float items-center gap-3 rounded-xl2 bg-white p-2.5 pr-4 shadow-float lg:-left-6 lg:bottom-[52px]">
             <img
               src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=200&q=80"
               alt=""
@@ -97,11 +122,10 @@ export default function Hero({ onSearch }) {
               ))}
             </div>
             <div className="text-[0.8rem]">
-              <strong className="flex items-center gap-1 font-display text-[0.88rem] leading-snug">
-                4,9/5
-                <Star className="h-3 w-3 fill-gold text-gold" aria-hidden="true" />
+              <strong className="block font-display text-[0.88rem] leading-snug">
+                4,9 dari 5
               </strong>
-              <span className="text-[0.72rem] text-ink-muted">dari 1.204 ulasan</span>
+              <span className="text-[0.72rem] text-ink-muted">1.204 ulasan pembeli</span>
             </div>
           </div>
         </div>

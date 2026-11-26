@@ -1,38 +1,42 @@
 import { useEffect, useState } from "react";
-import { Menu, Search, X } from "lucide-react";
+import { LogIn, LogOut, Menu, Search, X } from "lucide-react";
 import Logo from "./Logo";
-import { navLinks } from "../data/content";
-import { useActiveSection, useMediaQuery } from "../hooks";
+import AppLink from "./ui/AppLink";
+import { useAuth } from "../context/AuthContext";
+import { useMediaQuery } from "../hooks";
 
-export default function Navbar({ scrolled }) {
+export default function Navbar({ scrolled, activePath = "/" }) {
   const [open, setOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const active = useActiveSection();
+  const { isAuthenticated, user, logout } = useAuth();
 
   useEffect(() => {
     if (isDesktop) setOpen(false);
   }, [isDesktop]);
 
   useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    setOpen(false);
+  }, [activePath]);
+
+  const links = [
+    { to: "/", label: "Beranda", match: (path) => path === "/" },
+    { to: "/users", label: "Daftar penjual", match: (path) => path.startsWith("/users") },
+    { to: "/products", label: "Katalog", match: (path) => path.startsWith("/products") },
+    { to: "/contact", label: "Kontak", match: (path) => path.startsWith("/contact") },
+  ];
 
   return (
     <header
       className={`sticky top-0 z-50 flex h-[68px] items-center border-b transition-all lg:h-[76px] ${
         scrolled
-          ? "border-line bg-white/85 shadow-[0_6px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl"
-          : "border-transparent bg-white/60 backdrop-blur-lg"
+          ? "border-line bg-white/90 shadow-[0_6px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl"
+          : "border-transparent bg-white/70 backdrop-blur-lg"
       }`}
     >
       <div className="shell flex items-center justify-between gap-6">
-        <a href="#home" aria-label="RumahImpian" className="shrink-0">
+        <AppLink to="/" aria-label="RumahImpian" className="shrink-0">
           <Logo />
-        </a>
+        </AppLink>
 
         <nav
           id="navLinks"
@@ -42,27 +46,83 @@ export default function Navbar({ scrolled }) {
           } absolute inset-x-0 top-[68px] flex-col gap-0.5 border-b border-line bg-white px-5 pb-6 pt-4 shadow-card
             lg:static lg:mx-auto lg:flex lg:flex-row lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
         >
-          {navLinks.map((link) => {
-            const isActive = active === link.id;
+          {links.map((link) => {
+            const isActive = link.match(activePath);
             return (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
+              <AppLink
+                key={link.to}
+                to={link.to}
                 onClick={() => setOpen(false)}
                 aria-current={isActive ? "page" : undefined}
-                className={`rounded-lg border-b border-line px-3 py-3 text-base font-medium transition-colors lg:border-0 lg:py-2 lg:text-[0.9rem] ${
+                className={`rounded-lg border-b border-line px-3 py-3 text-base font-medium lg:border-0 lg:py-2 lg:text-[0.9rem] ${
                   isActive
                     ? "bg-brand-50 text-brand-600"
                     : "text-ink-soft hover:bg-cloud hover:text-ink"
                 }`}
               >
                 {link.label}
-              </a>
+              </AppLink>
             );
           })}
+
+          <div className="mt-4 flex gap-2 lg:hidden">
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={logout}
+                className="btn-outline flex-1"
+              >
+                Keluar
+              </button>
+            ) : (
+              <>
+                <AppLink to="/login" className="btn-outline flex-1">
+                  Masuk
+                </AppLink>
+                <AppLink to="/register" className="btn-dark flex-1">
+                  Daftar
+                </AppLink>
+              </>
+            )}
+          </div>
         </nav>
 
         <div className="flex items-center gap-2">
+          {isAuthenticated ? (
+            <>
+              <span className="hidden items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-3 text-[0.8rem] font-semibold text-ink-soft lg:inline-flex">
+                <img
+                  src={user?.image}
+                  alt=""
+                  className="h-6 w-6 rounded-full object-cover"
+                />
+                {user?.firstName}
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="Keluar"
+                title="Keluar"
+                className="grid h-9 w-9 place-items-center rounded-full text-ink-soft transition hover:bg-cloud hover:text-rose-600"
+              >
+                <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <AppLink
+                to="/login"
+                className="hidden items-center gap-1.5 px-3 py-2 text-[0.9rem] font-medium text-ink-soft hover:text-ink lg:inline-flex"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Masuk
+              </AppLink>
+              <AppLink to="/register" className="btn-dark hidden !py-2.5 lg:inline-flex">
+                Daftar
+              </AppLink>
+            </>
+          )}
+
           <button
             type="button"
             aria-label="Cari"
@@ -70,12 +130,7 @@ export default function Navbar({ scrolled }) {
           >
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
-          <a href="#" className="link-quiet hidden px-3 py-2.5 lg:inline-flex">
-            Masuk
-          </a>
-          <a href="#" className="btn-dark hidden !py-2.5 lg:inline-flex">
-            Daftar
-          </a>
+
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}

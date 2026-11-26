@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MessageCircle, HelpCircle } from "lucide-react";
 
-export default function HelpSection() {
+export default function HelpSection({ highlight = false }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
 
@@ -14,7 +14,7 @@ export default function HelpSection() {
   };
 
   return (
-    <section id="contact" className="section bg-cloud">
+    <section id="contact" className={`section bg-cloud ${highlight ? "ring-2 ring-inset ring-brand-200/60" : ""}`}>
       <div className="shell">
         <div className="grid grid-cols-1 items-center gap-8 rounded-xl3 bg-brand-600 px-6 py-10 text-white md:px-12 md:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
           <div>
