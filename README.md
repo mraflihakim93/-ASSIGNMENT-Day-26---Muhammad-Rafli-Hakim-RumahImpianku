@@ -1,179 +1,139 @@
-# RumahImpian — Marketplace Properti (Day 26)
+#RumahImpian — Marketplace Properti
 
-Aplikasi frontend React untuk marketplace properti **RumahImpian**. Halaman utama
-yang tadinya statis sekarang menarik data sungguhan dari **DummyJSON API**, dilengkapi
-authentication (login/register), protected route, dan pagination.
+Aplikasi React untuk marketplace properti: katalog rumah, ruko, villa, dan
+apartemen**, daftar agen penjual, login/register, dan halaman kelola properti
+(CRUD).
 
-> Tema proyek: **Marketplace**. Data properti memakai endpoint `/products`,
-> data penjual memakai endpoint `/users`.
+Data diambil dari Fake Store API (`https://fakestoreapi.com`) lalu dipetakan
+ke tema properti. Fake Store tidak punya data properti, jadi produknya saya mapping dan diubah
+menjadi listing rumah/ruko/villa/apartemen
 
 ---
 
-## 1. Cara menjalankan
+## 1. Menjalankan
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev
 ```
 
-Perintah lain:
+Buka `http://localhost:5173`.
 
-| Perintah | Kegunaan |
+| Perintah | Fungsi |
 |---|---|
-| `npm run dev` | Development server (Vite) |
-| `npm run build` | Build produksi ke `dist/` |
-| `npm run preview` | Membuat `preview.html` (single file, bisa dibuka langsung tanpa server) |
+| `npm run dev` | Jalankan server development |
+| `npm run build` | Build produksi ke folder `dist/` |
 
-**Akun demo login:** `emilys` / `emilyspass` (tombol "Isi otomatis akun demo" tersedia di form login).
+**Akun demo login:** `johnd` / `m38rmF$`
+Ada juga tombol **"Masuk langsung sebagai agen demo"** di halaman login.
 
 ---
 
-## 2. Library yang digunakan
+## 2. Halaman yang tersedia
 
-| Library | Versi | Fungsi |
+| URL | Isi |
+|---|---|
+| `/` | Landing page (hero, properti pilihan, testimoni) |
+| `/products` | Katalog properti + filter jenis + pencarian |
+| `/products/:id` | Detail properti (mis. `/products/villa-5`) |
+| `/products/manage` | Kelola properti: tambah, ubah, hapus (**wajib login**) |
+| `/users` | Daftar agen penjual (**wajib login**) |
+| `/users/:id` | Profil agen + properti yang ditangani (**wajib login**) |
+| `/login`, `/register` | Masuk dan daftar akun |
+| `/contact` | Kontak |
+
+---
+
+## 3. Cara kerja data
+
+Semua data katalog dibaca dari `GET /products` lalu dipetakan:
+
+| Kategori Fake Store | Jadi jenis properti | Jumlah |
 |---|---|---|
-| `react` | 18.3.1 | UI library |
-| `react-dom` | 18.3.1 | Render ke DOM |
-| `react-router-dom` | 6.30.6 | Routing, `Navigate` untuk protected route, `useParams`/`useSearchParams` |
-| `lucide-react` | 0.468.0 | Ikon SVG |
-| `tailwindcss` | 3.4.19 | Styling utility-first |
-| `autoprefixer`, `postcss` | — | Pipeline CSS |
-| `vite` | 6.x | Dev server & bundler |
-| `@vitejs/plugin-react` | 4.x | Fast Refresh JSX |
+|  Rumah | 4 |
+|  Apartemen | 6 |
+|  Villa | 4 |
+|  Ruko | 6 |
 
-Tidak ada state management eksternal — cukup **Context API** + custom hooks.
+- Dari API dipakai: `id`, `price`, `rating`, `rating.count`.
+- Ditambahkan tema properti: judul, lokasi, kamar, luas, sertifikat, foto.
+- Harga dikonversi USD → rupiah (kurs 15.800) lewat `usdToIdr()`.
+- Kategori e-commerce tidak pernah tampil di UI.
+
+**Endpoint yang dipakai**
+
+| Fitur | Endpoint |
+|---|---|
+| Katalog, filter, statistik | `GET /products?limit=0` |
+| Detail properti | `GET /products/:id` |
+| Tambah / ubah / hapus properti | `POST`, `PUT`, `DELETE /products/:id` |
+| Daftar & detail agen | `GET /users`, `GET /users/:id` |
+| Login | `POST /auth/login` |
+| Register | `POST /users` |
+
+> Fake Store hanya **simulasi** untuk `POST/PUT/DELETE`: data tidak tersimpan di
+> server. Karena itu hasil CRUD disimpan di `localStorage`
+> (`rumahimpian.property-overrides`) agar tetap ada setelah refresh.
+> Tombol **Reset** di halaman kelola menghapus semua perubahan lokal.
 
 ---
 
-## 3. Struktur folder
+## 4. Struktur folder
 
 ```
 src/
+├── pages/          # Halaman: Home, Products, ProductDetail, ManageProducts, Users, UserDetail, Auth, NotFound
 ├── components/
-│   ├── ui/                 # Reusable UI: Button, Card, Badge, Input, Pagination, Spinner, EmptyState, ErrorState, AppLink
-│   ├── users/              # UserCard, UserCardSkeleton
-│   ├── products/           # ProductCard, ProductCardSkeleton
-│   ├── AuthForm.jsx        # Form login & register (satu komponen, prop `mode`)
-│   ├── Navbar.jsx  Footer.jsx  Hero.jsx  PageHeader.jsx
-│   ├── Partners.jsx  Residences.jsx  WhyChooseUs.jsx  Testimonials.jsx  HelpSection.jsx
-├── context/
-│   └── AuthContext.jsx     # login, register, logout, token, isAuthenticated
-├── hooks/
-│   ├── index.js  useApi.js  useDebouncedValue.js
-├── layouts/
-│   └── AppLayout.jsx       # Navbar + konten + Footer, prop `protected`
-├── pages/
-│   ├── HomePage.jsx        # Landing marketplace
-│   ├── UsersPage.jsx       # Daftar penjual + pagination + pencarian
-│   ├── UserDetailPage.jsx  # Profil penjual + alamat + tugas + artikel
-│   ├── ProductsPage.jsx    # Katalog properti + filter kategori + pagination
-│   ├── ProductDetailPage.jsx
-│   ├── AuthPage.jsx        # Login / Register
-│   └── NotFoundPage.jsx
-├── services/
-│   ├── apiClient.js        # fetch wrapper (base URL, Bearer token, ApiError)
-│   └── index.js            # userService, authService, productService
-├── utils/format.js         # formatRupiah, formatDate, initials, pageCount
-├── lib/cn.js               # helper penggabung className
-├── App.jsx                 # Definisi route
-└── main.jsx                # BrowserRouter + AuthProvider
+│   ├── ui/         # Komponen kecil: Button, Card, Badge, Input, Pagination, Spinner, EmptyState, ErrorState
+│   ├── products/   # ProductCard, skeleton, PropertyForm (form tambah/ubah)
+│   ├── users/      # UserCard + skeleton
+│   └── *.jsx       # Navbar, Footer, Hero, Residences, Testimonials, dll
+├── services/       # apiClient (fetch) + service produk, user, auth
+├── context/        # AuthContext (login, register, logout)
+├── hooks/          # useApi, useDebouncedValue, usePropertyStore
+├── data/           # storeTheme.js (mapping & template properti), content.js
+├── layouts/        # AppLayout (navbar + footer + proteksi login)
+└── utils/          # formatRupiah, formatDate, pageCount, dll
 ```
 
 ---
 
-## 4. Endpoint DummyJSON yang dipakai
+## 5. Alur CRUD properti
 
-| Halaman / Fitur | Endpoint |
+Halaman `/products/manage`:
+
+1. **Tambah** — isi form → `POST /products` → properti baru bergabung ke katalog.
+2. **Ubah** — klik Edit → form terisi otomatis → `PUT /products/:id`.
+3. **Hapus** — klik Hapus → konfirmasi → `DELETE /products/:id`.
+4. **Reset** — hapus semua perubahan lokal, kembali ke data awal API.
+
+Kode utamanya:
+- Form: `src/components/products/PropertyForm.jsx`
+- Halaman kelola: `src/pages/ManageProductsPage.jsx`
+- Penyimpanan perubahan: `src/hooks/usePropertyStore.js`
+- Panggilan API: `src/services/index.js` (`productService.create/update/remove`)
+
+---
+
+## 6. Catatan penting
+
+- **Binding input:** semua input dikendalikan React (`value` + `onChange`).
+- **Protected route:** `/products/manage` dan `/users*` butuh login. Jika belum
+  login, muncul pesan dan tombol menuju halaman login.
+- **Loading & error:** setiap halaman punya skeleton, pesan error dengan tombol
+  coba lagi, dan empty state.
+- **Responsif:** 1 kolom di mobile, 2 di tablet, 4 di desktop.
+- **Tidak ada backend sendiri** — semua data dari Fake Store API + `localStorage`.
+
+---
+
+## 7. Teknologi
+
+| Library | Fungsi |
 |---|---|
-| Daftar penjual (pagination 8/halaman) | `GET /users?limit=8&skip=n&select=…` |
-| Pencarian penjual | `GET /users/search?q=…` |
-| Detail penjual | `GET /users/:id` |
-| Tugas penjual | `GET /todos/user/:id` |
-| Artikel penjual | `GET /posts/user/:id` |
-| Katalog properti | `GET /products?limit=8&skip=n` |
-| Filter kategori | `GET /products/category/:slug` |
-| Cari properti | `GET /products/search?q=…` |
-| Daftar kategori | `GET /products/category-list` |
-| Detail properti | `GET /products/:id` |
-| Register | `POST /users/add` |
-| Login | `POST /auth/login` |
-| Profil dari token | `GET /auth/me` |
+| React 18 + Vite | UI & build |
+| React Router 6 | Routing & protected route |
+| Tailwind CSS 3 | Styling |
+| lucide-react | Ikon |
 
----
-
-## 5. Fitur utama (requirement)
-
-### Milestone 1 — CRUD & tampilan
-- [x] **Daftar user/penjual** dari `GET /users` — grid kartu responsif.
-- [x] **Detail user** — profil, kontak, alamat, tugas (`/todos`), artikel (`/posts`).
-- [x] **Pagination** di halaman daftar (8 data/halaman, `?page=` disinkronkan ke URL).
-- [x] **Daftar produk (marketplace)** + detail produk, lengkap dengan filter kategori & pencarian.
-- [x] **Responsive** — 1 kolom di mobile, 2 di tablet, 4 di desktop; dicek tanpa overflow horizontal.
-- [x] Status UI: **skeleton loading**, **error state** dengan tombol "Coba lagi", **empty state**.
-
-### Milestone 2 — Authentication & Authorization (bonus)
-| Skenario | Status |
-|---|---|
-| REGISTER — success (`POST /users/add` → 201) | ✅ pesan sukses + redirect ke login |
-| REGISTER — gagal (validasi field kosong/format salah) | ✅ pesan error per-field |
-| LOGIN — success (`POST /auth/login`) | ✅ token disimpan + redirect ke halaman tujuan |
-| LOGIN — gagal (password salah) | ✅ "Username atau password salah." |
-| LIST USERS dengan token | ✅ halaman `/users` dilindungi |
-| SINGLE USER dengan token | ✅ halaman `/users/:id` dilindungi |
-| **Protected route** | ✅ `AppLayout` dengan prop `protected`; jika belum login muncul notice + link `#/login?redirect=…` |
-| Redirect setelah login | ✅ kembali ke halaman yang tadi dituju (`?redirect=`) |
-| Session persist | ✅ token + profil user disimpan di `localStorage` |
-
-### Milestone 3 — Styling React-oriented
-- Styling per komponen (Tailwind di `className`), bukan satu file CSS global.
-- **Props/state untuk styling dinamis**, contoh nyata:
-  - `Button` — prop `variant` (`primary` / `secondary` / `ghost` / `danger`) dan `size`.
-  - `Badge` — prop `tone` untuk status role user (`admin`, `moderator`, `user`).
-  - `UserCard` — menyembunyikan foto dan memakai inisial bila `user.image` kosong.
-  - `ProductCard` — badge "Stok N" muncul **kondisional** bila stok ≤ 10.
-  - `Pagination` — `aria-current="page"` + class aktif.
-  - Navbar — `activePath` membuat menu aktif ter-highlight.
-  - Tombol submit form — `loading` prop menampilkan spinner dan menonaktifkan tombol.
-
----
-
-## 6. Fitur tambahan di luar requirement
-
-1. **Pencarian penjual** dengan debounce 450 ms (tidak memanggil API di setiap ketikan).
-2. **Filter kategori produk** (chip kategori dari `GET /products/category-list`).
-3. **Sinkronisasi state ke URL** (`?page=2`, `?category=furniture`) — halaman bisa dibagikan/di-refresh.
-4. **Redirect after login** (`?redirect=/users/1`).
-5. **Skeleton loading** per kartu, bukan hanya spinner.
-6. **Konversi harga ke rupiah** (`Intl.NumberFormat`, kurs estimasi 15.800).
-7. **404 Page** untuk rute yang tidak ada.
-8. **Auth guard UI** — halaman terlindungi menampilkan penjelasan, bukan sekadar lempar ke login.
-9. **`preview.html`** — build single-file (CSS + JS di-inline) untuk demo tanpa dev server.
-10. **Aksesibilitas dasar** — `aria-label`, `aria-current`, `aria-pressed`, label form, focus ring.
-
----
-
-## 7. Catatan teknis
-
-- **Router:** memakai `react-router-dom` (`BrowserRouter`) karena kebutuhan protected
-  route dan parameter URL. Jika dibuka lewat `file://` gunakan `preview.html`,
-  karena BrowserRouter butuh server.
-- **Snapshot data:** DummyJSON adalah mock API — data hasil `POST /users/add` tidak
-  benar-benar bisa dipakai login. Registrasi tetap menampilkan respons sukses dari
-  server dan mengarahkan ke form login.
-- **Token kedaluwarsa:** token DummyJSON berlaku 60 menit (`expiresInMins: 60`).
-  Jika request terlindungi gagal, cukup logout lalu login ulang.
-
----
-
-## 8. Repository
-
-Kode kerja disimpan di GitHub:
-
-**https://github.com/mraflihakim93/-ASSIGNMENT-Day-26---Muhammad-Rafli-Hakim-RumahImpianku**
-
-Riwayat commit:
-
-| Commit | Isi |
-|---|---|
-| `feat: landing page RumahImpian dengan React, Tailwind, dan props` | Landing statis (modul sebelumnya) |
-| `feat: integrasi DummyJSON, auth, protected route, dan pagination` | Service layer, hooks, context auth, komponen UI, halaman users & products, protected route, README |
+Tanpa state management eksternal — hanya Context API dan custom hooks.
