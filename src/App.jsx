@@ -1,13 +1,15 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "./layouts/AppLayout";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import HomePage from "./pages/HomePage";
 import UsersPage from "./pages/UsersPage";
 import UserDetailPage from "./pages/UserDetailPage";
 import ProductsPage from "./pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
+import ManageProductsPage from "./pages/ManageProductsPage";
 import AuthPage from "./pages/AuthPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import { useAuth } from "./context/AuthContext";
+import { useAuth } from "./context/AuthContext.jsx";
 
 function PublicOnly({ children }) {
   const { isAuthenticated } = useAuth();
@@ -30,8 +32,10 @@ export default function App() {
       <Route
         path="/users"
         element={
-          <AppLayout protected>
-            <UsersPage />
+          <AppLayout>
+            <ProtectedRoute>
+              <UsersPage />
+            </ProtectedRoute>
           </AppLayout>
         }
       />
@@ -39,8 +43,10 @@ export default function App() {
       <Route
         path="/users/:id"
         element={
-          <AppLayout protected>
-            <UserDetailPage />
+          <AppLayout>
+            <ProtectedRoute>
+              <UserDetailPage />
+            </ProtectedRoute>
           </AppLayout>
         }
       />
@@ -59,6 +65,17 @@ export default function App() {
         element={
           <AppLayout>
             <ProductDetailPage />
+          </AppLayout>
+        }
+      />
+
+      <Route
+        path="/products/manage"
+        element={
+          <AppLayout>
+            <ProtectedRoute>
+              <ManageProductsPage />
+            </ProtectedRoute>
           </AppLayout>
         }
       />

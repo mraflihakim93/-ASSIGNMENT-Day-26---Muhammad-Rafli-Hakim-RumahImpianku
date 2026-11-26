@@ -1,15 +1,14 @@
+import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
 
 /**
- * Tautan internal berbasis hash (mis. to="/users/3" -> #/users/3).
- * Dipakai karena react-router tidak dipakai di project ini.
+ * Tautan internal berbasis react-router (mis. to="/users/3").
+ * Dipakai agar navigasi konsisten dengan BrowserRouter.
  */
 export default function AppLink({ to, className = "", children, ...props }) {
-  const href = to.startsWith("#") ? to : `#${to.startsWith("/") ? to : `/${to}`}`;
-
   return (
-    <a href={href} className={cn("transition-colors", className)} {...props}>
+    <Link to={to} className={cn("transition-colors", className)} {...props}>
       {children}
-    </a>
+    </Link>
   );
 }

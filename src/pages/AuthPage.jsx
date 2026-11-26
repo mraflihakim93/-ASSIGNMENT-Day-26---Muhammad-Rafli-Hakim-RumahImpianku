@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import AuthForm from "../components/AuthForm";
 
@@ -9,7 +9,7 @@ const copy = {
       "Setelah masuk, daftar penjual beserta kontak mereka terbuka. Data disimpan di perangkat Anda, jadi tidak perlu login ulang tiap buka tab.",
     points: [
       "Token dikirim lewat header Authorization di setiap request.",
-      "Akun demo: emilys / emilyspass.",
+      "Akun demo Fake Store: johnd / m38rmF$ (akun dari API), atau pakai tombol demo.",
     ],
     linkText: "Belum punya akun?",
     linkLabel: "Daftar gratis",
@@ -20,7 +20,7 @@ const copy = {
     subtitle:
       "Kurang dari satu menit. Cukup nama, email, dan password — tidak ada biaya sama sekali.",
     points: [
-      "Setelah daftar, Anda langsung bisa masuk.",
+      "Setelah daftar, Anda bisa langsung masuk dengan akun yang baru dibuat.",
       "Password tidak pernah disimpan di sisi aplikasi.",
     ],
     linkText: "Sudah punya akun?",
@@ -29,9 +29,16 @@ const copy = {
   },
 };
 
+const REASON_MESSAGE = {
+  protected: "Halaman yang Anda tuju hanya bisa dibuka setelah masuk.",
+  expired: "Sesi Anda sudah berakhir. Silakan masuk lagi untuk melanjutkan.",
+};
+
 export default function AuthPage({ mode = "login" }) {
   const content = copy[mode] ?? copy.login;
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const reason = REASON_MESSAGE[params.get("reason")] ?? null;
 
   return (
     <section className="shell grid gap-10 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:py-16">
@@ -44,6 +51,15 @@ export default function AuthPage({ mode = "login" }) {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali ke beranda
         </button>
+
+        {reason && mode === "login" && (
+          <p
+            role="status"
+            className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.85rem] font-medium text-amber-800"
+          >
+            {reason}
+          </p>
+        )}
 
         <span className="eyebrow">{mode === "login" ? "Selamat datang lagi" : "Akun baru"}</span>
         <h1 className="mt-3 text-[clamp(1.6rem,3vw,2.2rem)]">{content.title}</h1>

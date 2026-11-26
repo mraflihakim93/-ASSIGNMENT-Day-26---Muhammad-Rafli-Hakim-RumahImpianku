@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { LogIn, LogOut, Menu, Search, X } from "lucide-react";
 import Logo from "./Logo";
 import AppLink from "./ui/AppLink";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/AuthContext.jsx";
 import { useMediaQuery } from "../hooks";
 
 export default function Navbar({ scrolled, activePath = "/" }) {
@@ -21,7 +21,14 @@ export default function Navbar({ scrolled, activePath = "/" }) {
   const links = [
     { to: "/", label: "Beranda", match: (path) => path === "/" },
     { to: "/users", label: "Daftar penjual", match: (path) => path.startsWith("/users") },
-    { to: "/products", label: "Katalog", match: (path) => path.startsWith("/products") },
+    {
+      to: "/products",
+      label: "Katalog",
+      match: (path) => path.startsWith("/products") && !path.startsWith("/products/manage"),
+    },
+    ...(isAuthenticated
+      ? [{ to: "/products/manage", label: "Kelola", match: (path) => path.startsWith("/products/manage") }]
+      : []),
     { to: "/contact", label: "Kontak", match: (path) => path.startsWith("/contact") },
   ];
 

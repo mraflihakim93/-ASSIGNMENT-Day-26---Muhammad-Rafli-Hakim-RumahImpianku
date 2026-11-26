@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { Lock, Mail, UserRound } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/AuthContext.jsx";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Input } from "./ui";
 
-const DEMO = { username: "emilys", password: "emilyspass" };
+const DEMO = { username: "johnd", password: "m38rmF$" };
+
+const emptyValues = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  username: "",
+  password: "",
+};
 
 function StatusBanner({ status }) {
   if (!status.type) return null;
@@ -25,19 +33,13 @@ function StatusBanner({ status }) {
 
 export default function AuthForm({ mode = "login" }) {
   const isLogin = mode === "login";
-  const { login, register } = useAuth();
+  const { login, register, loginAsDemo } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
   const redirectTo = new URLSearchParams(location.search).get("redirect") || "/users";
 
-  const [values, setValues] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    username: "",
-    password: "",
-  });
+  const [values, setValues] = useState(emptyValues);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: null, message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -61,6 +63,30 @@ export default function AuthForm({ mode = "login" }) {
     return next;
   };
 
+  const goToApp = () => {
+    window.setTimeout(() => navigate(redirectTo, { replace: true }), 600);
+  };
+
+  const handleDemoLogin = async () => {
+    setSubmitting(true);
+    setStatus({ type: null, message: "" });
+    try {
+      const demo = await loginAsDemo();
+      setStatus({
+        type: "success",
+        message: `Masuk sebagai ${demo.firstName} ${demo.lastName}. Mengalihkan…`,
+      });
+      goToApp();
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error.message ?? "Gagal masuk sebagai akun demo.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     const found = validate();
@@ -76,24 +102,25 @@ export default function AuthForm({ mode = "login" }) {
     try {
       if (isLogin) {
         const data = await login({
-          username: values.username,
+          username: values.username.trim(),
           password: values.password,
         });
         setStatus({
           type: "success",
           message: `Masuk sebagai ${data.firstName} ${data.lastName}. Mengalihkan…`,
         });
-        window.setTimeout(() => navigate(redirectTo, { replace: true }), 600);
+        goToApp();
       } else {
-        const data = await register(values);
+        const account = await register(values);
+        setValues(emptyValues);
         setStatus({
           type: "success",
-          message: `Akun ${data.firstName ?? values.firstName} dibuat. Silakan masuk dengan username Anda.`,
+          message:
+            account.username === DEMO.username
+              ? "Akun demo siap dipakai. Mengalihkan ke halaman masuk…"
+              : `Akun ${account.firstName || account.username} dibuat. Silakan masuk.`,
         });
-        window.setTimeout(
-          () => navigate(`/login?username=${encodeURIComponent(values.username)}`),
-          900
-        );
+        window.setTimeout(() => navigate("/login"), 900);
       }
     } catch (error) {
       setStatus({
@@ -102,7 +129,7 @@ export default function AuthForm({ mode = "login" }) {
           ? error.status === 401 || error.status === 400
             ? "Username atau password salah."
             : error.message
-          : "Registrasi ditolak server. Coba username atau email lain.",
+          : "Registrasi gagal. Coba lagi sebentar.",
       });
     } finally {
       setSubmitting(false);
@@ -119,7 +146,7 @@ export default function AuthForm({ mode = "login" }) {
             value={values.firstName}
             onChange={update("firstName")}
             error={errors.firstName}
-            placeholder="Raka"
+            placeholder="Muhammad"
             autoComplete="given-name"
           />
           <Input
@@ -128,7 +155,7 @@ export default function AuthForm({ mode = "login" }) {
             value={values.lastName}
             onChange={update("lastName")}
             error={errors.lastName}
-            placeholder="Pratama"
+            placeholder="Rafli Hakim"
             autoComplete="family-name"
           />
         </div>
@@ -153,11 +180,10 @@ export default function AuthForm({ mode = "login" }) {
         value={values.username}
         onChange={update("username")}
         error={errors.username}
-        hint={isLogin ? "Coba demo: emilys / emilyspass" : "Dipakai untuk masuk, minimal 4 karakter."}
-        placeholder={isLogin ? "emilys" : "raka123"}
+        hint={isLogin ? "Akun demo Fake Store: johnd" : "Dipakai untuk masuk, minimal 4 karakter."}
+        placeholder={isLogin ? "johnd" : "username"}
         autoComplete="username"
       />
-
 
       <Input
         label="Password"
@@ -177,13 +203,22 @@ export default function AuthForm({ mode = "login" }) {
       </Button>
 
       {isLogin && (
-        <button
-          type="button"
-          onClick={() => setValues({ ...values, ...DEMO })}
-          className="text-[0.82rem] font-semibold text-brand-600 hover:underline"
-        >
-          Isi otomatis akun demo
-        </button>
+        <div className="grid gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setValues({ ...values, ...DEMO });
+              setStatus({ type: null, message: "" });
+            }}
+            className="w-full"
+          >
+            Isi otomatis akun demo
+          </Button>
+          <Button type="button" variant="ghost" onClick={handleDemoLogin} className="w-full">
+            Masuk langsung sebagai agen demo (johnd)
+          </Button>
+        </div>
       )}
     </form>
   );
