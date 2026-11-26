@@ -14,6 +14,7 @@ menjadi listing rumah/ruko/villa/apartemen
 
 ```bash
 npm install
+cp .env.example .env   # isi konfigurasi, mis. VITE_API_BASE_URL
 npm run dev
 ```
 
@@ -124,6 +125,10 @@ Kode utamanya:
   coba lagi, dan empty state.
 - **Responsif:** 1 kolom di mobile, 2 di tablet, 4 di desktop.
 - **Tidak ada backend sendiri** — semua data dari Fake Store API + `localStorage`.
+- **Konfigurasi & rahasia** — URL API dan API key dibaca dari `.env`
+  (`VITE_API_BASE_URL`, `VITE_API_KEY`); `.env` di-ignore Git, hanya
+  `.env.example` yang ikut di-commit. Jangan pernah menaruh secret di file
+  yang di-commit, karena semua variabel `VITE_*` ikut masuk ke bundle client.
 
 ---
 

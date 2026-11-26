@@ -1,4 +1,9 @@
-const BASE_URL = "https://fakestoreapi.com";
+// Konfigurasi lewat env (Vite) agar URL/secret tidak ditulis langsung di kode.
+// Nilai diambil dari .env lokal (tidak di-commit) atau .env.example.
+const BASE_URL = import.meta.env?.VITE_API_BASE_URL || "https://fakestoreapi.com";
+
+// Opsional: API key dikirim sebagai header bila diisi di .env.
+const API_KEY = import.meta.env?.VITE_API_KEY || "";
 
 export class ApiError extends Error {
   constructor(message, status, data) {
@@ -13,6 +18,7 @@ async function request(path, { method = "GET", body, token, signal } = {}) {
   const headers = { Accept: "application/json" };
   if (body) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (API_KEY) headers["X-API-Key"] = API_KEY;
 
   let response;
   try {
