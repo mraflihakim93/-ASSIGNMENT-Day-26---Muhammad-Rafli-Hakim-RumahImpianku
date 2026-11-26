@@ -171,14 +171,9 @@ Kode kerja disimpan di GitHub:
 
 **https://github.com/mraflihakim93/-ASSIGNMENT-Day-26---Muhammad-Rafli-Hakim-RumahImpianku**
 
-Riwayat commit dibuat bertahap:
+Riwayat commit:
 
 | Commit | Isi |
 |---|---|
-| `feat: landing page RumahImpian dengan React, Tailwind, dan props` | Versi landing statis (Day sebelumnya) |
-| `feat(api): service layer DummyJSON + hook useApi` | `services/`, `hooks/useApi` |
-| `feat(ui): reusable component Button, Card, Badge, Input, Pagination` | `components/ui` |
-| `feat(auth): login, register, protected route` | `context/AuthContext`, `AuthForm`, `AuthPage`, `AppLayout` |
-| `feat(users): daftar penjual, detail, pagination` | `UsersPage`, `UserDetailPage` |
-| `feat(products): katalog dengan filter kategori` | `ProductsPage`, `ProductDetailPage` |
-| `docs: README proyek` | Dokumentasi ini |
+| `feat: landing page RumahImpian dengan React, Tailwind, dan props` | Landing statis (modul sebelumnya) |
+| `feat: integrasi DummyJSON, auth, protected route, dan pagination` | Service layer, hooks, context auth, komponen UI, halaman users & products, protected route, README |
