@@ -1,0 +1,540 @@
+const ASSETS = {
+  rumah1: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80",
+  rumah2: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+  rumah3: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80",
+  rumah4: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+  rumah5: "https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=1200&q=80",
+  ruko1: "https://images.unsplash.com/photo-1449844908441-8829872d2607?auto=format&fit=crop&w=1200&q=80",
+  ruko2: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+  ruko3: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
+  ruko4: "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1200&q=80",
+  villa1: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80",
+  villa2: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=80",
+  villa3: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80",
+  villa4: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=1200&q=80",
+  apartemen1: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
+  apartemen2: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80",
+  apartemen3: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+  apartemen4: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
+};
+
+export const LISTING_TYPES = {
+  rumah: { slug: "rumah", unit: "Rumah", location: "Bandung, Jawa Barat" },
+  ruko: { slug: "ruko", unit: "Ruko", location: "Surabaya, Jawa Timur" },
+  villa: { slug: "villa", unit: "Villa", location: "Badung, Bali" },
+  apartemen: { slug: "apartemen", unit: "Apartemen", location: "Jakarta Selatan, DKI Jakarta" },
+};
+
+export const listingTypeSlugs = Object.keys(LISTING_TYPES);
+
+export function listingTypeBySlug(slug) {
+  return LISTING_TYPES[slug] ?? null;
+}
+
+// Fake Store API tidak punya kategori properti. Produk e-commerce dipetakan
+// ke katalog properti RumahImpian: id, harga (USD), rating, dan jumlah ulasan
+// tetap dari respons API; judul/lokasi/foto mengikuti tema properti.
+export const FAKE_CATEGORY_MAP = {
+  "men's clothing": { slug: "rumah", location: "Bandung, Jawa Barat", image: ASSETS.rumah1 },
+  "women's clothing": { slug: "apartemen", location: "Jakarta Selatan, DKI Jakarta", image: ASSETS.apartemen1 },
+  jewelery: { slug: "villa", location: "Badung, Bali", image: ASSETS.villa1 },
+  electronics: { slug: "ruko", location: "Surabaya, Jawa Timur", image: ASSETS.ruko1 },
+};
+
+export function fakeCategoryFor(slug) {
+  const found = Object.entries(FAKE_CATEGORY_MAP).find(([, value]) => value.slug === slug);
+  return found ? found[0] : null;
+}
+
+function usdToIdr(value) {
+  return Math.round(Number(value || 0) * 15800);
+}
+
+export function mapProduct(product, ordinal = 0) {
+  const mapped = FAKE_CATEGORY_MAP[product.category] ?? FAKE_CATEGORY_MAP["men's clothing"];
+  const type = LISTING_TYPES[mapped.slug];
+  const templates = PROPERTY_CATALOG.filter((item) => item.category === mapped.slug);
+  const template = templates[ordinal % Math.max(templates.length, 1)];
+  return {
+    ...(template ?? {}),
+    id: `${mapped.slug}-${product.id}`,
+    listingId: `${mapped.slug}-${product.id}`,
+    fakeId: product.id,
+    fakeCategory: product.category,
+    category: mapped.slug,
+    kind: type.unit,
+    title: template?.title ?? `${type.unit} ${product.id}`,
+    location: template?.location ?? mapped.location,
+    listingType: template?.listingType ?? "Dijual",
+    price: usdToIdr(product.price),
+    priceUsd: product.price,
+    rating: product.rating?.rate ?? 0,
+    reviews: product.rating?.count ?? 0,
+    description: template?.description ?? product.description,
+    image: template?.image ?? mapped.image,
+    sourceImage: product.image,
+    sourceTitle: product.title,
+  };
+}
+
+// Katalog berisi properti yang memang dijual di project ini:
+// rumah, ruko, villa, dan apartemen. Endpoint tulis Fake Store
+// (POST/PUT/DELETE /products) dipakai sebagai simulasi seller.
+export const PROPERTY_CATALOG = [
+  {
+    id: 1,
+    category: "rumah",
+    title: "Rumah 2 Lantai Modern di Antapani",
+    location: "Antapani, Bandung",
+    listingType: "Dijual",
+    price: 1350000000,
+    bedrooms: 3,
+    bathrooms: 2,
+    area: 128,
+    certificate: "SHM",
+    rating: 4.8,
+    reviews: 24,
+    description:
+      "Rumah dua lantai dengan carport dua mobil, dapur bersih terpisah, dan akses gang lebar 6 meter. Dekat sekolah, pasar, dan gerbang tol Antapani.",
+    amenities: ["Carport 2 mobil", "Dapur bersih", "Taman belakang", "Akses gang 6 m"],
+    image: ASSETS.rumah1,
+  },
+  {
+    id: 2,
+    category: "rumah",
+    title: "Rumah Tropis Minimalis Denpasar",
+    location: "Denpasar Selatan, Bali",
+    listingType: "Dijual",
+    price: 1120000000,
+    bedrooms: 3,
+    bathrooms: 3,
+    area: 150,
+    certificate: "SHM",
+    rating: 4.7,
+    reviews: 18,
+    description:
+      "Rumah satu lantai dengan plafon tinggi, taman tropis, dan sumur bor. Berada di perumahan berpagar dengan one gate system.",
+    amenities: ["One gate system", "Taman tropis", "Sumur bor", "Ruang servis"],
+    image: ASSETS.rumah2,
+  },
+  {
+    id: 3,
+    category: "rumah",
+    title: "Rumah Keluarga Besar Bekasi Timur",
+    location: "Bekasi Timur, Jawa Barat",
+    listingType: "Dijual",
+    price: 975000000,
+    bedrooms: 4,
+    bathrooms: 2,
+    area: 162,
+    certificate: "SHM",
+    rating: 4.4,
+    reviews: 31,
+    description:
+      "Rumah empat kamar di cluster dengan keamanan 24 jam. Ada musholla dan playground di dalam cluster.",
+    amenities: ["Cluster 24 jam", "Musholla", "Playground", "Carport"],
+    image: ASSETS.rumah3,
+  },
+  {
+    id: 4,
+    category: "rumah",
+    title: "Rumah Minimalis Dago Atas",
+    location: "Dago, Bandung",
+    listingType: "Dijual",
+    price: 1980000000,
+    bedrooms: 4,
+    bathrooms: 3,
+    area: 190,
+    certificate: "SHM",
+    rating: 4.8,
+    reviews: 12,
+    description:
+      "Rumah dengan pemandangan kota Bandung dari teras atas. Udara sejuk, jalan lingkungan lebar, dan lahan parkir memadai.",
+    amenities: ["View kota", "Rooftop", "Lahan parkir", "Udara sejuk"],
+    image: ASSETS.rumah4,
+  },
+  {
+    id: 5,
+    category: "rumah",
+    title: "Rumah Hook Sudirman Pekanbaru",
+    location: "Sudirman, Pekanbaru",
+    listingType: "Dijual",
+    price: 850000000,
+    bedrooms: 3,
+    bathrooms: 2,
+    area: 136,
+    certificate: "SHM",
+    rating: 4.4,
+    reviews: 9,
+    description:
+      "Rumah hook dengan lahan lebih luas, dua carport, dan taman samping. Berada di jalan lingkungan yang tenang namun dekat pusat kota.",
+    amenities: ["Posisi hook", "Carport 2 mobil", "Taman samping"],
+    image: ASSETS.rumah5,
+  },
+  {
+    id: 6,
+    category: "ruko",
+    title: "Ruko 3 Lantai Pinggir Jalan Raya",
+    location: "Kelapa Gading, Jakarta Utara",
+    listingType: "Dijual",
+    price: 2450000000,
+    bedrooms: 2,
+    bathrooms: 3,
+    area: 180,
+    certificate: "SHM",
+    rating: 4.5,
+    reviews: 21,
+    description:
+      "Ruko tiga lantai di jalan raya utama Kelapa Gading, lebar muka 5 meter. Cocok untuk kantor, klinik, atau showroom.",
+    amenities: ["Muka jalan raya", "Lebar 5 m", "Parkir depan", "Listrik 6600 VA"],
+    image: ASSETS.ruko1,
+  },
+  {
+    id: 7,
+    category: "ruko",
+    title: "Ruko 2 Lantai Pusat Kuliner",
+    location: "Depok, Sleman",
+    listingType: "Disewa",
+    price: 12000000,
+    bedrooms: 1,
+    bathrooms: 2,
+    area: 96,
+    certificate: "SHM",
+    rating: 4.4,
+    reviews: 16,
+    description:
+      "Ruko dua lantai di kawasan kuliner dekat kampus. Instalasi listrik dan air siap pakai untuk usaha.",
+    amenities: ["Kawasan kuliner", "Dekat kampus", "Listrik siap", "Parkir luas"],
+    image: ASSETS.ruko2,
+  },
+  {
+    id: 8,
+    category: "ruko",
+    title: "Ruko 3 Lantai Kawasan Bisnis Renon",
+    location: "Renon, Denpasar",
+    listingType: "Dijual",
+    price: 3100000000,
+    bedrooms: 2,
+    bathrooms: 4,
+    area: 210,
+    certificate: "SHM",
+    rating: 4.6,
+    reviews: 7,
+    description:
+      "Ruko tiga lantai di kawasan bisnis Renon, dekat kantor pemerintah dan perbankan. Ideal untuk kantor maupun cabang usaha.",
+    amenities: ["Kawasan bisnis", "Parkir luas", "Listrik 3 fase", "Dekat perbankan"],
+    image: ASSETS.ruko3,
+  },
+  {
+    id: 9,
+    category: "ruko",
+    title: "Ruko 2 Lantai Dekat Pasar Baru",
+    location: "Kebon Jeruk, Bandung",
+    listingType: "Disewa",
+    price: 15000000,
+    bedrooms: 1,
+    bathrooms: 2,
+    area: 88,
+    certificate: "SHM",
+    rating: 4.3,
+    reviews: 11,
+    description:
+      "Ruko dua lantai di kawasan perdagangan ramai Kebon Jeruk. Cocok untuk toko, kafe, atau usaha jasa.",
+    amenities: ["Ramai pembeli", "Dekat pasar", "Etalase depan", "Gudang kecil"],
+    image: ASSETS.ruko4,
+  },
+  {
+    id: 10,
+    category: "villa",
+    title: "Villa Private Pool Pererenan",
+    location: "Pererenan, Badung",
+    listingType: "Disewa",
+    price: 18500000,
+    bedrooms: 4,
+    bathrooms: 4,
+    area: 205,
+    certificate: "HGB",
+    rating: 4.9,
+    reviews: 42,
+    description:
+      "Villa fully furnished dengan kolam pribadi, 8 menit ke Pantai Pererenan. Cocok untuk sewa jangka panjang maupun investasi harian.",
+    amenities: ["Kolam pribadi", "Fully furnished", "Parkir 2 mobil", "Dekat pantai"],
+    image: ASSETS.villa1,
+  },
+  {
+    id: 11,
+    category: "villa",
+    title: "Villa Sawah View Ubud",
+    location: "Ubud, Gianyar",
+    listingType: "Dijual",
+    price: 3800000000,
+    bedrooms: 3,
+    bathrooms: 3,
+    area: 260,
+    certificate: "SHM",
+    rating: 5,
+    reviews: 6,
+    description:
+      "Villa dengan pemandangan sawah langsung, kolam renang infinity, dan gazebo. Lahan luas dan tenang, cocok untuk retreat.",
+    amenities: ["Sawah view", "Infinity pool", "Gazebo", "Lahan luas"],
+    image: ASSETS.villa2,
+  },
+  {
+    id: 12,
+    category: "villa",
+    title: "Villa Cliff Ocean View Canggu",
+    location: "Canggu, Badung",
+    listingType: "Dijual",
+    price: 5250000000,
+    bedrooms: 4,
+    bathrooms: 4,
+    area: 320,
+    certificate: "HGB",
+    rating: 4.9,
+    reviews: 33,
+    description:
+      "Villa tebing dengan pemandangan laut terbuka, kolam infinity, dan rooftop lounge. Potensi sewa harian tinggi di kawasan Canggu.",
+    amenities: ["Ocean view", "Infinity pool", "Rooftop lounge"],
+    image: ASSETS.villa3,
+  },
+  {
+    id: 13,
+    category: "villa",
+    title: "Villa Keluarga Dago Pakar",
+    location: "Dago Pakar, Bandung",
+    listingType: "Disewa",
+    price: 25000000,
+    bedrooms: 4,
+    bathrooms: 3,
+    area: 240,
+    certificate: "SHM",
+    rating: 4.7,
+    reviews: 14,
+    description:
+      "Villa keluarga dengan pemandangan lembah, taman luas, dan area barbeque. Cocok untuk hunian jangka panjang.",
+    amenities: ["View lembah", "Taman luas", "Area barbeque", "Air pegunungan"],
+    image: ASSETS.villa4,
+  },
+  {
+    id: 14,
+    category: "apartemen",
+    title: "Apartemen 2 BR Setiabudi City View",
+    location: "Setiabudi, Jakarta Selatan",
+    listingType: "Dijual",
+    price: 890000000,
+    bedrooms: 2,
+    bathrooms: 1,
+    area: 68,
+    certificate: "Strata",
+    rating: 4.6,
+    reviews: 27,
+    description:
+      "Apartemen dua kamar dengan pemandangan kota, akses langsung ke MRT Setiabudi. Fasilitas kolam renang, gym, dan keamanan 24 jam.",
+    amenities: ["Akses MRT", "Kolam renang", "Gym", "Keamanan 24 jam"],
+    image: ASSETS.apartemen1,
+  },
+  {
+    id: 15,
+    category: "apartemen",
+    title: "Apartemen Studio Furnished Darmo",
+    location: "Darmo, Surabaya",
+    listingType: "Disewa",
+    price: 4500000,
+    bedrooms: 1,
+    bathrooms: 1,
+    area: 32,
+    certificate: "Strata",
+    rating: 4.3,
+    reviews: 45,
+    description:
+      "Studio furnished dengan AC, kitchen set, dan kasur queen. Dekat kampus dan pusat perbelanjaan Darmo.",
+    amenities: ["Furnished", "AC + kitchen set", "Dekat kampus"],
+    image: ASSETS.apartemen2,
+  },
+  {
+    id: 16,
+    category: "apartemen",
+    title: "Apartemen Loft Kemang",
+    location: "Kemang, Jakarta Selatan",
+    listingType: "Disewa",
+    price: 8500000,
+    bedrooms: 1,
+    bathrooms: 1,
+    area: 55,
+    certificate: "Strata",
+    rating: 4.7,
+    reviews: 22,
+    description:
+      "Apartemen tipe loft dengan plafon tinggi dan jendela besar. Fully furnished, dekat kawasan kuliner dan lifestyle Kemang.",
+    amenities: ["Tipe loft", "Fully furnished", "Kolam renang"],
+    image: ASSETS.apartemen3,
+  },
+  {
+    id: 17,
+    category: "apartemen",
+    title: "Apartemen 3 BR City Center Medan",
+    location: "Medan Baru, Medan",
+    listingType: "Dijual",
+    price: 720000000,
+    bedrooms: 3,
+    bathrooms: 2,
+    area: 90,
+    certificate: "Strata",
+    rating: 4.2,
+    reviews: 19,
+    description:
+      "Apartemen tiga kamar di pusat kota, tipe corner dengan dua balkon. Ada mall dan rumah sakit dalam radius 1 km.",
+    amenities: ["Tipe corner", "2 balkon", "Dekat mall"],
+    image: ASSETS.apartemen4,
+  },
+  {
+    id: 18,
+    category: "rumah",
+    title: "Rumah Cluster Asri Serpong",
+    location: "Serpong, Tangerang Selatan",
+    listingType: "Dijual",
+    price: 1450000000,
+    bedrooms: 3,
+    bathrooms: 3,
+    area: 144,
+    certificate: "SHM",
+    rating: 4.6,
+    reviews: 20,
+    description:
+      "Rumah cluster dua lantai dengan taman bermain anak dan keamanan satu gerbang. Akses dekat tol BSD dan stasiun Rawa Buntu.",
+    amenities: ["One gate system", "Taman bermain", "Dekat tol BSD"],
+    image: ASSETS.rumah5,
+  },
+  {
+    id: 19,
+    category: "rumah",
+    title: "Rumah Modern Minimalis Cimahi",
+    location: "Cimahi, Jawa Barat",
+    listingType: "Dijual",
+    price: 925000000,
+    bedrooms: 3,
+    bathrooms: 2,
+    area: 118,
+    certificate: "SHM",
+    rating: 4.5,
+    reviews: 8,
+    description:
+      "Rumah minimalis dengan carport, dapur terbuka, dan taman kecil di depan. Dekat akses tol Baros dan pusat kota Cimahi.",
+    amenities: ["Carport", "Dapur terbuka", "Taman depan"],
+    image: ASSETS.rumah2,
+  },
+  {
+    id: 20,
+    category: "ruko",
+    title: "Ruko 3 Lantai Boulevard Kelapa Gading",
+    location: "Kelapa Gading, Jakarta Utara",
+    listingType: "Dijual",
+    price: 2750000000,
+    bedrooms: 2,
+    bathrooms: 3,
+    area: 195,
+    certificate: "SHM",
+    rating: 4.5,
+    reviews: 5,
+    description:
+      "Ruko tiga lantai di boulevard utama Kelapa Gading dengan parkir luas. Cocok untuk kantor, klinik, atau showroom.",
+    amenities: ["Boulevard utama", "Parkir luas", "Cocok kantor"],
+    image: ASSETS.ruko3,
+  },
+  {
+    id: 22,
+    category: "apartemen",
+    title: "Apartemen 2 BR Gateway Ahmad Yani",
+    location: "Ahmad Yani, Bandung",
+    listingType: "Dijual",
+    price: 625000000,
+    bedrooms: 2,
+    bathrooms: 2,
+    area: 76,
+    certificate: "Strata",
+    rating: 4.4,
+    reviews: 15,
+    description:
+      "Apartemen dua kamar terhubung langsung dengan mal dan stasiun, cocok untuk hunian maupun investasi sewa.",
+    amenities: ["Terhubung mal", "Akses stasiun", "Kolam renang"],
+    image: ASSETS.apartemen1,
+  },
+  {
+    id: 23,
+    category: "apartemen",
+    title: "Apartemen Studio Gateway Pasteur",
+    location: "Pasteur, Bandung",
+    listingType: "Disewa",
+    price: 3800000,
+    bedrooms: 1,
+    bathrooms: 1,
+    area: 30,
+    certificate: "Strata",
+    rating: 4.2,
+    reviews: 12,
+    description:
+      "Studio siap huni dengan mezzanine, dekat akses tol Pasteur dan kawasan kuliner.",
+    amenities: ["Mezzanine", "Dekat tol", "Furnished"],
+    image: ASSETS.apartemen3,
+  },
+  {
+    id: 21,
+    category: "ruko",
+    title: "Ruko 2 Lantai Simpang Lima Semarang",
+    location: "Simpang Lima, Semarang",
+    listingType: "Disewa",
+    price: 18000000,
+    bedrooms: 1,
+    bathrooms: 2,
+    area: 92,
+    certificate: "SHM",
+    rating: 4.4,
+    reviews: 13,
+    description:
+      "Ruko dua lantai dekat kawasan Simpang Lima, ramai pejalan kaki dan kendaraan. Cocok untuk kafe atau kantor cabang.",
+    amenities: ["Dekat Simpang Lima", "Ramai", "Etalase lebar"],
+    image: ASSETS.ruko4,
+  },
+];
+
+const AGENT_ASSETS = {
+  male: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+  female: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
+  male2: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+  female2: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80",
+};
+
+const AGENTS = {
+  1: { name: "Rafli Hakim", title: "Agen Senior • Bandung & Jawa Barat", image: AGENT_ASSETS.male, city: "Bandung", speciality: ["Rumah", "KPR", "Nego"] },
+  2: { name: "Dinda Prameswari", title: "Spesialis Apartemen • Jakarta", image: AGENT_ASSETS.female, city: "Jakarta Selatan", speciality: ["Apartemen", "Sewa", "Investasi"] },
+  3: { name: "Bagas Pratama", title: "Agen Marketplace • Surabaya", image: AGENT_ASSETS.male2, city: "Surabaya", speciality: ["Ruko", "Gudang", "Nego"] },
+  4: { name: "Arinda Putri", title: "Agen Marketplace • Yogyakarta", image: AGENT_ASSETS.female2, city: "Sleman", speciality: ["Ruko", "Lokasi usaha"] },
+  5: { name: "Yusuf Maulana", title: "Agen Marketplace • Bali", image: AGENT_ASSETS.male, city: "Badung", speciality: ["Villa", "Sewa"] },
+  6: { name: "Sari Nugraheni", title: "Agen Marketplace • Semarang", image: AGENT_ASSETS.female, city: "Semarang", speciality: ["Rumah", "Berkas"] },
+  7: { name: "Rizky Ananda", title: "Agen Marketplace • Medan", image: AGENT_ASSETS.male2, city: "Medan", speciality: ["Apartemen", "Investasi"] },
+  8: { name: "Maya Lestari", title: "Agen Marketplace • Bali", image: AGENT_ASSETS.female2, city: "Gianyar", speciality: ["Villa", "Survey"] },
+  9: { name: "Fajar Ramadhan", title: "Agen Marketplace • Tangerang", image: AGENT_ASSETS.male, city: "Tangerang Selatan", speciality: ["Rumah", "KPR"] },
+  10: { name: "Nadia Kusuma", title: "Agen Marketplace • Malang", image: AGENT_ASSETS.female, city: "Malang", speciality: ["Sewa", "Furnished"] },
+};
+
+const FALLBACK_AGENT = {
+  name: "Agen Marketplace",
+  title: "Agen Marketplace",
+  image: AGENT_ASSETS.male,
+  city: "Indonesia",
+  speciality: ["Survei", "Nego", "Berkas"],
+};
+
+export function agentForUser(user) {
+  const mapped = AGENTS[Number(user?.id)];
+  if (mapped) return mapped;
+  const first = user?.name?.firstname ?? user?.firstName ?? "";
+  const last = user?.name?.lastname ?? user?.lastName ?? "";
+  return { ...FALLBACK_AGENT, name: `${first} ${last}`.trim() || FALLBACK_AGENT.name };
+}
+
+export const AGENT_STATUS = {
+  verified: "Terverifikasi",
+  responseTime: "Balas < 1 jam",
+  deals: "24 transaksi selesai",
+};

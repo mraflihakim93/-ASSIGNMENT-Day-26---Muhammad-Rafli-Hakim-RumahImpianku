@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 
-/**
- * Menunda perubahan nilai. Dipakai agar pencarian tidak memanggil API
- * di setiap ketikan.
- */
-export function useDebouncedValue(value, delay = 400) {
+
+ export function useDebouncedValue(value, delay = 400) {
   const [debounced, setDebounced] = useState(value);
 
   useEffect(() => {
