@@ -136,7 +136,8 @@ Kode utamanya:
 
 Penjelasan lengkap pemenuhan setiap poin assignment (React, integrasi API,
 authentication, list & detail user, pagination, protected routes, UI responsive,
-Git) ada di **[`ASSIGNMENT.md`](./ASSIGNMENT.md)**.
+Git) ada di **[`ASSIGNMENT.md`](./ASSIGNMENT.md)**. Untuk keperluan presentasi,
+skrip demo dan bank pertanyaan-jawaban tersedia di **[`PRESENTASI.md`](./PRESENTASI.md)**.
 
 ---
 
