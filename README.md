@@ -132,7 +132,15 @@ Kode utamanya:
 
 ---
 
-## 7. Teknologi
+## 7. Dokumentasi assignment
+
+Penjelasan lengkap pemenuhan setiap poin assignment (React, integrasi API,
+authentication, list & detail user, pagination, protected routes, UI responsive,
+Git) ada di **[`ASSIGNMENT.md`](./ASSIGNMENT.md)**.
+
+---
+
+## 8. Teknologi
 
 | Library | Fungsi |
 |---|---|
