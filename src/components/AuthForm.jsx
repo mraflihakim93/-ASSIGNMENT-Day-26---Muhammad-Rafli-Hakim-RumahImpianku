@@ -8,6 +8,7 @@ const emptyValues = {
   name: "",
   email: "",
   password: "",
+  role: "Pembeli",
 };
 
 function StatusBanner({ status }) {
@@ -85,6 +86,7 @@ export default function AuthForm({ mode = "login" }) {
           name: values.name.trim(),
           email: values.email.trim(),
           password: values.password,
+          role: values.role,
         });
         setValues(emptyValues);
         setStatus({
@@ -140,6 +142,37 @@ export default function AuthForm({ mode = "login" }) {
         placeholder="••••••"
         autoComplete={isLogin ? "current-password" : "new-password"}
       />
+
+      {!isLogin && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[0.82rem] font-semibold text-ink">Daftar sebagai</span>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { value: "Pembeli", desc: "Mencari properti" },
+              { value: "Penjual", desc: "Memasang properti" },
+            ].map((option) => {
+              const active = values.role === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setValues((prev) => ({ ...prev, role: option.value }))}
+                  className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
+                    active
+                      ? "border-brand-500 bg-brand-50 ring-2 ring-brand-500/15"
+                      : "border-line bg-white hover:border-brand-400"
+                  }`}
+                >
+                  <span className="block text-[0.9rem] font-semibold text-ink">
+                    {option.value}
+                  </span>
+                  <span className="block text-[0.76rem] text-ink-muted">{option.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <StatusBanner status={status} />
 
