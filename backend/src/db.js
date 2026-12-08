@@ -12,6 +12,12 @@ const config = {
   queueLimit: 0,
 };
 
+// Database online (mis. Aiven, PlanetScale, Railway) biasanya mewajibkan SSL.
+// Aktifkan lewat DB_SSL=true; biarkan kosong untuk MySQL lokal.
+if (process.env.DB_SSL === "true") {
+  config.ssl = { rejectUnauthorized: false };
+}
+
 export const pool = mysql.createPool(config);
 
 // Pool tanpa database, dipakai saat membuat DB + memuat schema.
