@@ -1,6 +1,5 @@
-// Penyimpanan lokal untuk mode "frontend saja" (tanpa backend).
-// Semua data disimpan di localStorage browser, jadi perubahan bertahan saat
-// refresh tapi hanya di perangkat itu. Cocok untuk demo di hosting statis.
+// Data properti disimpan di localStorage. Perubahan tetap ada setelah
+// refresh, tapi hanya di browser yang dipakai.
 
 const PRODUCTS_KEY = "rumahimpian.products";
 const SEED_FLAG = "rumahimpian.products-seeded";

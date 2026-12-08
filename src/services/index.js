@@ -15,8 +15,7 @@ import {
 
 export const propertyCategories = listingTypeSlugs;
 
-// Mode "frontend saja": semua data disimpan di browser, tanpa backend.
-// Diaktifkan lewat VITE_LOCAL_MODE=true (dipakai untuk deploy statis).
+// Kalau VITE_LOCAL_MODE=true, data diambil dari browser, bukan backend.
 const LOCAL_MODE = String(import.meta.env?.VITE_LOCAL_MODE ?? "").toLowerCase() === "true";
 
 function slugToCategoryLabel(slug) {
@@ -139,7 +138,7 @@ async function fetchProducts({ signal } = {}) {
     const result = await apiClient.get("/products", { signal });
     return Array.isArray(result?.data) ? result.data : [];
   } catch (error) {
-    // Backend tidak terjangkau (mis. hosting statis): pakai data lokal.
+    // Kalau backend tidak bisa dihubungi, pakai data yang ada di browser.
     if (error?.status === 0) {
       ensureLocalSeed();
       return readLocalProducts();
@@ -337,8 +336,7 @@ export const userService = {
   },
 };
 
-// Mode "frontend saja": akun disimpan di localStorage browser, tanpa backend.
-// Token dibuat sederhana agar alur sesi & protected route tetap berjalan.
+// Login lokal: token dibuat seadanya supaya alur sesi tetap jalan.
 function createLocalToken(user) {
   const payload = {
     sub: user.id,

@@ -1,6 +1,5 @@
-// Penyimpanan akun lokal untuk mode "frontend saja" (tanpa backend).
-// Data akun disimpan di localStorage browser, jadi hanya cocok untuk demo
-// dan tidak boleh dipakai untuk data sensitif sungguhan.
+// Akun disimpan di localStorage karena aplikasi ini jalan tanpa backend.
+// Hanya untuk keperluan demo, bukan untuk data sungguhan.
 
 const USERS_KEY = "rumahimpian.accounts";
 
