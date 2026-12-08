@@ -5,11 +5,11 @@ ini, beserta bukti berupa file dan baris kode yang bisa diperiksa.
 
 **Ringkasan project:** aplikasi frontend React untuk marketplace properti
 "RumahImpian" yang menjual **rumah, ruko, villa, dan apartemen**. Data diambil
-dari Fake Store API lalu dipetakan ke tema properti, dilengkapi autentikasi,
+dari backend Express + MySQL milik sendiri, lalu dilengkapi autentikasi,
 protected route, dan halaman kelola (CRUD).
 
-**Akun demo login:** `johnd` / `m38rmF$` (juga tersedia tombol
-"Masuk langsung sebagai agen demo" di halaman login).
+**Akun demo login:** `sari@rumahimpian.id` / `rahasia123` (Penjual).
+Akun lain juga tersedia, lihat `backend/README.md`.
 
 ---
 
@@ -38,39 +38,33 @@ Prinsip yang diterapkan:
 
 ## 2. Mengintegrasikan frontend dengan API (case study mini project)
 
-Fake Store API (`https://fakestoreapi.com`) dijadikan sumber data, sesuai case
-study marketplace. Karena API tersebut tidak menyediakan data properti, produk
-e-commerce dipetakan ke jenis properti.
+Frontend mengambil data dari **backend sendiri** (Express + MySQL, folder
+`backend/`), sesuai case study marketplace. Backend menyimpan properti di tabel
+`products` dan penjual di tabel `users`.
 
 **Layer API**
-- `src/services/apiClient.js` — wrapper `fetch` dengan `ApiError`,
-  `AbortController`, header `Authorization`, dan base URL dari `.env`
-  (`VITE_API_BASE_URL`).
+- `src/services/apiClient.js` — pembungkus `fetch` dengan `ApiError`,
+  `AbortController`, header `Authorization`, dan alamat API dari `.env`
+  (`VITE_API_BASE_URL` / `VITE_AUTH_BASE_URL`).
 - `src/services/index.js` — `productService`, `userService`, `authService`.
-- `src/data/storeTheme.js` — `FAKE_CATEGORY_MAP` & `mapProduct()`.
+- `src/data/storeTheme.js` — tema & label jenis properti untuk tampilan.
 
 **Endpoint yang dipakai**
 
 | Fitur | Endpoint |
 |---|---|
-| Katalog, filter, statistik | `GET /products?limit=0` |
-| Detail properti | `GET /products/:id` |
-| Tambah / ubah / hapus | `POST`, `PUT`, `DELETE /products/:id` |
-| Daftar & detail user/agen | `GET /users` |
-| Login | `POST /auth/login` |
-| Register | `POST /users` |
+| Katalog, filter, statistik | `GET /api/products` |
+| Detail properti | `GET /api/products/:id` |
+| Tambah / ubah / hapus | `POST`, `PUT`, `DELETE /api/products` |
+| Daftar penjual | `GET /api/sellers` |
+| Login | `POST /api/auth/login` |
+| Daftar akun | `POST /api/auth/register` |
 
-**Mapping kategori → jenis properti**
+**Jenis properti**
 
-| Kategori API | Jenis properti | Jumlah |
-|---|---|---|
-| `men's clothing` | Rumah | 4 |
-| `women's clothing` | Apartemen | 6 |
-| `jewelery` | Villa | 4 |
-| `electronics` | Ruko | 6 |
-
-Dari respons API dipakai `id`, `price` (USD → rupiah, kurs 15.800), `rating.rate`,
-dan `rating.count`; judul/lokasi/kamar/sertifikat/foto mengikuti tema properti.
+Katalog berisi empat jenis: **Rumah, Apartemen, Villa, dan Ruko**. Setiap
+properti dibaca dari kolom database (`title`, `city`, `price`, `bedrooms`,
+`bathrooms`, `area`, `image`) lalu diubah ke bentuk yang dipakai tampilan.
 
 **Penanganan kondisi jaringan:** skeleton loading, `ErrorState` + tombol coba
 lagi, `EmptyState`, dan pembatalan request lama dengan `AbortController`.
@@ -82,15 +76,14 @@ lagi, `EmptyState`, dan pembatalan request lama dengan `AbortController`.
 **File utama:** `src/context/AuthContext.jsx`, `src/components/AuthForm.jsx`,
 `src/pages/AuthPage.jsx`, `src/services/index.js` (`authService`).
 
-- **Login** memanggil `POST /auth/login`, membaca `sub` dari JWT untuk mengambil
-  profil agen lewat `GET /users/:id`, lalu sesi disimpan di `localStorage`
-  (`rumahimpian.auth`).
-- **Register** mengirim `POST /users` (simulasi di server), sekaligus membuat
-  akun lokal agar bisa langsung dipakai login.
-- **Keamanan:** password akun lokal **tidak disimpan plaintext** — disimpan
-  sebagai hash SHA-256 + salt (`hashPassword()`).
-- **Validasi form:** nama, email, username minimal 4 karakter, password minimal
-  6 karakter, dengan pesan error per field.
+- **Login** memanggil `POST /api/auth/login`, menyimpan token dari server, lalu
+  sesi disimpan di `localStorage` (`rumahimpian.auth`).
+- **Register** mengirim `POST /api/auth/register`; akun tersimpan di tabel
+  `users` dan bisa langsung dipakai login.
+- **Keamanan:** password disimpan sebagai hash (bcrypt) di database, bukan teks
+  biasa.
+- **Validasi form:** nama minimal 2 karakter, email harus valid, dan password
+  minimal 6 karakter, dengan pesan error per field.
 - **Umpan balik:** banner sukses/gagal (`role="status"` / `role="alert"`).
 - **Logout** menghapus sesi dan mengarahkan keluar dari halaman terlindungi.
 
@@ -112,11 +105,11 @@ lagi, `EmptyState`, dan pembatalan request lama dengan `AbortController`.
 - Error 404 ditangani dengan pesan "Penjual dengan ID ini tidak ditemukan."
 
 **Fitur kelola (Milestone 1 CRUD) — `src/pages/ManageProductsPage.jsx`**
-- Tambah, ubah, dan hapus properti lewat `POST/PUT/DELETE /products`.
+- Tambah, ubah, dan hapus properti lewat `POST/PUT/DELETE /api/products`.
 - `PropertyForm` (`src/components/products/PropertyForm.jsx`) dengan validasi.
-- Karena endpoint tulis Fake Store hanya simulasi, hasil perubahan disimpan di
-  `localStorage` (`rumahimpian.property-overrides`) oleh `usePropertyStore`.
-- Notifikasi sukses/gagal; bila request gagal, data lokal **tidak** berubah.
+- Token login dikirim di header `Authorization`, jadi hanya pengguna yang sudah
+  masuk yang bisa mengubah data.
+- Notifikasi sukses/gagal; bila request gagal, data tidak berubah.
 
 ---
 

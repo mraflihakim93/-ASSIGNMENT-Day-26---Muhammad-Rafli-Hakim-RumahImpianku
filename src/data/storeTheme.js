@@ -78,8 +78,7 @@ export function mapProduct(product, ordinal = 0) {
 }
 
 // Katalog berisi properti yang memang dijual di project ini:
-// rumah, ruko, villa, dan apartemen. Endpoint tulis Fake Store
-// (POST/PUT/DELETE /products) dipakai sebagai simulasi seller.
+// rumah, ruko, villa, dan apartemen.
 export const PROPERTY_CATALOG = [
   {
     id: 1,

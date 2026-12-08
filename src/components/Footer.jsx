@@ -1,6 +1,13 @@
 import { Facebook, Instagram, Twitter, Youtube } from "lucide-react";
 import Logo from "./Logo";
+import AppLink from "./ui/AppLink";
 import { footerColumns } from "../data/content";
+
+const accountLinks = [
+  { to: "/akun", label: "Halaman saya" },
+  { to: "/login", label: "Masuk" },
+  { to: "/register", label: "Daftar" },
+];
 
 const socials = [
   { label: "Instagram", Icon: Instagram },
@@ -62,7 +69,17 @@ export default function Footer() {
 
       <div className="shell flex flex-col justify-between gap-3 border-t border-white/10 py-5 text-[0.78rem] text-white/45 sm:flex-row">
         <p>© 2026 RumahImpian. Seluruh hak cipta dilindungi.</p>
-        <p>Dibuat dengan React dan Tailwind CSS.</p>
+        <nav aria-label="Akun" className="flex flex-wrap gap-x-4 gap-y-1">
+          {accountLinks.map((link) => (
+            <AppLink
+              key={link.to}
+              to={link.to}
+              className="text-white/45 hover:text-white"
+            >
+              {link.label}
+            </AppLink>
+          ))}
+        </nav>
       </div>
     </footer>
   );

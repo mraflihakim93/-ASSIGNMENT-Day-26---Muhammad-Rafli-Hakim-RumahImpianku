@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { LogIn, LogOut, Menu, Search, X } from "lucide-react";
 import Logo from "./Logo";
 import AppLink from "./ui/AppLink";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useAuth, ROLES } from "../context/AuthContext.jsx";
 import { useMediaQuery } from "../hooks";
 
 export default function Navbar({ scrolled, activePath = "/" }) {
@@ -20,16 +20,17 @@ export default function Navbar({ scrolled, activePath = "/" }) {
 
   const links = [
     { to: "/", label: "Beranda", match: (path) => path === "/" },
-    { to: "/users", label: "Daftar penjual", match: (path) => path.startsWith("/users") },
-    {
-      to: "/products",
-      label: "Katalog",
-      match: (path) => path.startsWith("/products") && !path.startsWith("/products/manage"),
-    },
+    { to: "/products", label: "Katalog", match: (path) => path.startsWith("/products") && !path.startsWith("/products/manage") },
+    { to: "/contact", label: "Kontak", match: (path) => path.startsWith("/contact") },
     ...(isAuthenticated
+      ? [{ to: "/users", label: "Daftar penjual", match: (path) => path.startsWith("/users") }]
+      : []),
+    ...(isAuthenticated && user?.role === ROLES.SELLER
       ? [{ to: "/products/manage", label: "Kelola", match: (path) => path.startsWith("/products/manage") }]
       : []),
-    { to: "/contact", label: "Kontak", match: (path) => path.startsWith("/contact") },
+    ...(isAuthenticated
+      ? [{ to: "/akun", label: "Halaman saya", match: (path) => path.startsWith("/akun") }]
+      : []),
   ];
 
   return (
@@ -82,14 +83,9 @@ export default function Navbar({ scrolled, activePath = "/" }) {
                 Keluar
               </button>
             ) : (
-              <>
-                <AppLink to="/login" className="btn-outline flex-1">
-                  Masuk
-                </AppLink>
-                <AppLink to="/register" className="btn-dark flex-1">
-                  Daftar
-                </AppLink>
-              </>
+              <AppLink to="/login" className="btn-dark flex-1">
+                Masuk
+              </AppLink>
             )}
           </div>
         </nav>
@@ -97,14 +93,23 @@ export default function Navbar({ scrolled, activePath = "/" }) {
         <div className="flex items-center gap-2">
           {isAuthenticated ? (
             <>
-              <span className="hidden items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-3 text-[0.8rem] font-semibold text-ink-soft lg:inline-flex">
-                <img
-                  src={user?.image}
-                  alt=""
-                  className="h-6 w-6 rounded-full object-cover"
-                />
+              <AppLink
+                to="/akun"
+                className="hidden items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-3 text-[0.8rem] font-semibold text-ink-soft hover:border-brand-600 hover:text-brand-600 lg:inline-flex"
+              >
+                {user?.image ? (
+                  <img
+                    src={user.image}
+                    alt=""
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-50 text-[0.7rem] font-bold text-brand-700">
+                    {user?.firstName?.charAt(0) ?? "?"}
+                  </span>
+                )}
                 {user?.firstName}
-              </span>
+              </AppLink>
               <button
                 type="button"
                 onClick={logout}
@@ -116,18 +121,10 @@ export default function Navbar({ scrolled, activePath = "/" }) {
               </button>
             </>
           ) : (
-            <>
-              <AppLink
-                to="/login"
-                className="hidden items-center gap-1.5 px-3 py-2 text-[0.9rem] font-medium text-ink-soft hover:text-ink lg:inline-flex"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                Masuk
-              </AppLink>
-              <AppLink to="/register" className="btn-dark hidden !py-2.5 lg:inline-flex">
-                Daftar
-              </AppLink>
-            </>
+            <AppLink to="/login" className="btn-dark hidden items-center gap-1.5 !py-2.5 lg:inline-flex">
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              Masuk
+            </AppLink>
           )}
 
           <button

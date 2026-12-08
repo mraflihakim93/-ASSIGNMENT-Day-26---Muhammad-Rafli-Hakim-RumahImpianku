@@ -1,25 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import PropertyForm from "../components/products/PropertyForm";
 import Card, { CardBody, CardHeader } from "../components/ui/Card";
 import Badge from "../components/ui/Badge";
 import { Button, EmptyState, ErrorState, Spinner } from "../components/ui";
-import { useApi, usePropertyStore } from "../hooks";
+import { useApi } from "../hooks";
+import { useAuth } from "../context/AuthContext.jsx";
 import { productService, propertyLabel } from "../services";
 import { formatRupiah } from "../utils/format";
 
 export default function ManageProductsPage() {
+  const { token } = useAuth();
   const list = useApi(({ signal }) => productService.list({ limit: 0, signal }), []);
-  const store = usePropertyStore();
   const [mode, setMode] = useState({ type: "create" });
   const [notice, setNotice] = useState(null);
 
-  const properties = useMemo(
-    () => store.apply(list.data?.products ?? []),
-    [store, list.data]
-  );
-
+  const properties = list.data?.products ?? [];
   const editing = mode.type === "edit" ? properties.find((item) => item.id === mode.id) : null;
 
   useEffect(() => {
@@ -30,9 +27,10 @@ export default function ManageProductsPage() {
 
   const handleCreate = async (payload) => {
     try {
-      const record = await store.create(payload);
+      const record = await productService.create(payload, { token });
       setMode({ type: "create" });
       setNotice({ type: "success", message: `Produk "${record.title}" ditambahkan.` });
+      list.reload();
     } catch (error) {
       setNotice({ type: "error", message: error.message ?? "Gagal menambah produk." });
       throw error;
@@ -41,9 +39,10 @@ export default function ManageProductsPage() {
 
   const handleUpdate = async (payload) => {
     try {
-      await store.update(editing.id, payload);
+      await productService.update(editing.id, payload, { token });
       setMode({ type: "create" });
       setNotice({ type: "success", message: `Produk "${payload.title}" diperbarui.` });
+      list.reload();
     } catch (error) {
       setNotice({ type: "error", message: error.message ?? "Gagal memperbarui produk." });
       throw error;
@@ -51,14 +50,13 @@ export default function ManageProductsPage() {
   };
 
   const handleDelete = async (property) => {
-    const yakin = window.confirm(
-      `Hapus "${property.title}"? Produk dihapus dari server simulasi dan daftar lokal.`
-    );
+    const yakin = window.confirm(`Hapus "${property.title}" dari database?`);
     if (!yakin) return;
     try {
-      await store.remove(property.id);
+      await productService.remove(property.id, { token });
       if (editing?.id === property.id) setMode({ type: "create" });
       setNotice({ type: "success", message: `Produk "${property.title}" dihapus.` });
+      list.reload();
     } catch (error) {
       setNotice({
         type: "error",
@@ -69,9 +67,10 @@ export default function ManageProductsPage() {
 
   const stats = [
     { label: "Total listing", value: properties.length },
-    { label: "Baru ditambahkan", value: store.counts.created },
-    { label: "Sudah diperbarui", value: store.counts.updated },
-    { label: "Dihapus", value: store.counts.deleted },
+    {
+      label: "Kategori",
+      value: new Set(properties.map((item) => item.category)).size,
+    },
   ];
 
   return (
@@ -79,12 +78,12 @@ export default function ManageProductsPage() {
       <PageHeader
         eyebrow="CRUD produk"
         title="List Product"
-        description="Tambah, ubah, dan hapus properti (POST/PUT/DELETE /products). Endpoint tulis Fake Store hanya simulasi, jadi hasil perubahan disimpan di perangkat ini agar tetap terlihat setelah refresh."
+        description="Tambah, ubah, dan hapus properti."
       />
 
       <div className="shell grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             {stats.map((item) => (
               <div key={item.label} className="rounded-xl2 border border-line bg-white p-3">
                 <p className="font-display text-[1.3rem] font-extrabold text-ink">{item.value}</p>
@@ -106,37 +105,13 @@ export default function ManageProductsPage() {
             </p>
           )}
 
-          {store.storageCorrupt && (
-            <p
-              role="alert"
-              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.85rem] font-medium text-amber-800"
-            >
-              Data kelola tersimpan sebelumnya tidak bisa dibaca dan tidak ditimpa. Perubahan
-              baru akan disimpan setelah Anda melakukan aksi berikutnya.
-            </p>
-          )}
-
           <Card className="overflow-hidden">
             <CardHeader
               title="Daftar listing"
               subtitle={
                 list.loading
-                  ? "Memuat dari /products…"
-                  : `${properties.length} properti + perubahan lokal`
-              }
-              action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    store.reset();
-                    setMode({ type: "create" });
-                    setNotice({ type: "success", message: "Semua perubahan lokal direset." });
-                  }}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset
-                </Button>
+                  ? "Memuat dari API…"
+                  : `${properties.length} properti di database`
               }
             />
 
@@ -174,8 +149,8 @@ export default function ManageProductsPage() {
                           {property.title}
                         </p>
                         <p className="truncate text-[0.76rem] text-ink-muted">
-                          {property.kind ?? propertyLabel?.(property.category)} · {property.listingType} · {property.certificate}
-                                                  </p>
+                          {property.kind ?? propertyLabel?.(property.category)} · {property.listingType} · {property.location}
+                        </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <Badge tone="brand">
                             {property.kind ?? propertyLabel?.(property.category) ?? property.category}
@@ -183,10 +158,6 @@ export default function ManageProductsPage() {
                           <span className="text-[0.75rem] font-semibold text-brand-700">
                             {formatRupiah(property.price, 1)}
                           </span>
-                          {property.local && <Badge tone="success">baru</Badge>}
-                          {store.overrides.updated[property.id] && (
-                            <Badge tone="warning">diperbarui</Badge>
-                          )}
                         </div>
                       </div>
                       <div className="flex gap-1.5">
@@ -222,8 +193,8 @@ export default function ManageProductsPage() {
             title={editing ? "Ubah listing" : "Tambah listing"}
             subtitle={
               editing
-                ? `PUT /products/${editing.id}`
-                : "POST /products — kirim sebagai seller"
+                ? `PUT /api/products/${editing.id}`
+                : "POST /api/products — kirim sebagai seller"
             }
             action={
               editing && (
@@ -249,7 +220,7 @@ export default function ManageProductsPage() {
             {!editing && (
               <p className="mt-4 flex items-start gap-2 rounded-xl bg-cloud p-3 text-[0.76rem] text-ink-soft">
                 <Plus className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />
-                Listing baru muncul paling atas dengan tanda &ldquo;baru&rdquo;.
+                Listing baru langsung tersimpan di database dan muncul di katalog.
               </p>
             )}
           </CardBody>

@@ -4,13 +4,9 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Input } from "./ui";
 
-const DEMO = { username: "johnd", password: "m38rmF$" };
-
 const emptyValues = {
-  firstName: "",
-  lastName: "",
+  name: "",
   email: "",
-  username: "",
   password: "",
 };
 
@@ -33,11 +29,11 @@ function StatusBanner({ status }) {
 
 export default function AuthForm({ mode = "login" }) {
   const isLogin = mode === "login";
-  const { login, register, loginAsDemo } = useAuth();
+  const { login, register } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const redirectTo = new URLSearchParams(location.search).get("redirect") || "/users";
+  const redirectTo = new URLSearchParams(location.search).get("redirect") || "/";
 
   const [values, setValues] = useState(emptyValues);
   const [errors, setErrors] = useState({});
@@ -51,40 +47,14 @@ export default function AuthForm({ mode = "login" }) {
 
   const validate = () => {
     const next = {};
-    if (!isLogin) {
-      if (values.firstName.trim().length < 2) next.firstName = "Nama depan minimal 2 huruf.";
-      if (values.lastName.trim().length < 2) next.lastName = "Nama belakang minimal 2 huruf.";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-        next.email = "Format email belum benar.";
-      }
+    if (!isLogin && values.name.trim().length < 2) {
+      next.name = "Nama minimal 2 huruf.";
     }
-    if (values.username.trim().length < 4) next.username = "Username minimal 4 karakter.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      next.email = "Format email belum benar.";
+    }
     if (values.password.length < 6) next.password = "Password minimal 6 karakter.";
     return next;
-  };
-
-  const goToApp = () => {
-    window.setTimeout(() => navigate(redirectTo, { replace: true }), 600);
-  };
-
-  const handleDemoLogin = async () => {
-    setSubmitting(true);
-    setStatus({ type: null, message: "" });
-    try {
-      const demo = await loginAsDemo();
-      setStatus({
-        type: "success",
-        message: `Masuk sebagai ${demo.firstName} ${demo.lastName}. Mengalihkan…`,
-      });
-      goToApp();
-    } catch (error) {
-      setStatus({
-        type: "error",
-        message: error.message ?? "Gagal masuk sebagai akun demo.",
-      });
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const handleSubmit = async (event) => {
@@ -101,35 +71,34 @@ export default function AuthForm({ mode = "login" }) {
 
     try {
       if (isLogin) {
-        const data = await login({
-          username: values.username.trim(),
+        const account = await login({
+          email: values.email.trim(),
           password: values.password,
         });
         setStatus({
           type: "success",
-          message: `Masuk sebagai ${data.firstName} ${data.lastName}. Mengalihkan…`,
+          message: `Masuk sebagai ${account.firstName || account.email}. Mengalihkan…`,
         });
-        goToApp();
+        window.setTimeout(() => navigate(redirectTo, { replace: true }), 600);
       } else {
-        const account = await register(values);
+        const account = await register({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          password: values.password,
+        });
         setValues(emptyValues);
         setStatus({
           type: "success",
-          message:
-            account.username === DEMO.username
-              ? "Akun demo siap dipakai. Mengalihkan ke halaman masuk…"
-              : `Akun ${account.firstName || account.username} dibuat. Silakan masuk.`,
+          message: `Akun ${account.name} dibuat. Silakan masuk.`,
         });
         window.setTimeout(() => navigate("/login"), 900);
       }
     } catch (error) {
       setStatus({
         type: "error",
-        message: isLogin
-          ? error.status === 401 || error.status === 400
-            ? "Username atau password salah."
-            : error.message
-          : "Registrasi gagal. Coba lagi sebentar.",
+        message:
+          error.message ??
+          (isLogin ? "Gagal masuk." : "Registrasi gagal. Coba lagi sebentar."),
       });
     } finally {
       setSubmitting(false);
@@ -139,50 +108,26 @@ export default function AuthForm({ mode = "login" }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
       {!isLogin && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Nama depan"
-            icon={UserRound}
-            value={values.firstName}
-            onChange={update("firstName")}
-            error={errors.firstName}
-            placeholder="Muhammad"
-            autoComplete="given-name"
-          />
-          <Input
-            label="Nama belakang"
-            icon={UserRound}
-            value={values.lastName}
-            onChange={update("lastName")}
-            error={errors.lastName}
-            placeholder="Rafli Hakim"
-            autoComplete="family-name"
-          />
-        </div>
-      )}
-
-      {!isLogin && (
         <Input
-          label="Email"
-          type="email"
-          icon={Mail}
-          value={values.email}
-          onChange={update("email")}
-          error={errors.email}
-          placeholder="nama@email.com"
-          autoComplete="email"
+          label="Nama lengkap"
+          icon={UserRound}
+          value={values.name}
+          onChange={update("name")}
+          error={errors.name}
+          placeholder="Muhammad Rafli Hakim"
+          autoComplete="name"
         />
       )}
 
       <Input
-        label="Username"
-        icon={UserRound}
-        value={values.username}
-        onChange={update("username")}
-        error={errors.username}
-        hint={isLogin ? "Akun demo Fake Store: johnd" : "Dipakai untuk masuk, minimal 4 karakter."}
-        placeholder={isLogin ? "johnd" : "username"}
-        autoComplete="username"
+        label="Email"
+        type="email"
+        icon={Mail}
+        value={values.email}
+        onChange={update("email")}
+        error={errors.email}
+        placeholder="nama@email.com"
+        autoComplete="email"
       />
 
       <Input
@@ -201,25 +146,6 @@ export default function AuthForm({ mode = "login" }) {
       <Button type="submit" size="lg" loading={submitting} className="w-full">
         {isLogin ? "Masuk" : "Buat akun"}
       </Button>
-
-      {isLogin && (
-        <div className="grid gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              setValues({ ...values, ...DEMO });
-              setStatus({ type: null, message: "" });
-            }}
-            className="w-full"
-          >
-            Isi otomatis akun demo
-          </Button>
-          <Button type="button" variant="ghost" onClick={handleDemoLogin} className="w-full">
-            Masuk langsung sebagai agen demo (johnd)
-          </Button>
-        </div>
-      )}
     </form>
   );
 }

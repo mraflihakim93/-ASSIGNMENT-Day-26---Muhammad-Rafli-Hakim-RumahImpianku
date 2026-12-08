@@ -8,13 +8,21 @@ import ProductsPage from "./pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import ManageProductsPage from "./pages/ManageProductsPage";
 import AuthPage from "./pages/AuthPage";
+import AccountPage from "./pages/AccountPage";
+import GuestPage from "./pages/GuestPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import { useAuth } from "./context/AuthContext.jsx";
+import { useAuth, ROLES } from "./context/AuthContext.jsx";
 
-function PublicOnly({ children }) {
+function PublicOnly({ children, to = "/" }) {
   const { isAuthenticated } = useAuth();
-  if (isAuthenticated) return <Navigate to="/users" replace />;
+  if (isAuthenticated) return <Navigate to={to} replace />;
   return children;
+}
+
+/** Pintu masuk tunggal: semua peran (pembeli/penjual) memakai halaman ini. */
+function EntryRedirect() {
+  const { isAuthenticated } = useAuth();
+  return <Navigate to={isAuthenticated ? "/" : "/login"} replace />;
 }
 
 export default function App() {
@@ -52,6 +60,28 @@ export default function App() {
       />
 
       <Route
+        path="/akun"
+        element={
+          <AppLayout>
+            <ProtectedRoute>
+              <AccountPage />
+            </ProtectedRoute>
+          </AppLayout>
+        }
+      />
+
+      <Route
+        path="/selamat-datang"
+        element={
+          <AppLayout>
+            <PublicOnly to="/">
+              <GuestPage />
+            </PublicOnly>
+          </AppLayout>
+        }
+      />
+
+      <Route
         path="/products"
         element={
           <AppLayout>
@@ -73,7 +103,7 @@ export default function App() {
         path="/products/manage"
         element={
           <AppLayout>
-            <ProtectedRoute>
+            <ProtectedRoute role={ROLES.SELLER}>
               <ManageProductsPage />
             </ProtectedRoute>
           </AppLayout>
@@ -101,6 +131,11 @@ export default function App() {
           </AppLayout>
         }
       />
+
+      {/* Alias lama: diarahkan ke satu pintu masuk. */}
+      <Route path="/masuk" element={<EntryRedirect />} />
+      <Route path="/penjual" element={<EntryRedirect />} />
+      <Route path="/pembeli" element={<EntryRedirect />} />
 
       <Route
         path="/contact"

@@ -1,55 +1,51 @@
 import { useState } from "react";
 import { Button, Input } from "../ui";
 import { propertyCategories, propertyLabel } from "../../services";
-import { LISTING_TYPES, PROPERTY_CATALOG } from "../../data/storeTheme";
+
+const IMAGE_PRESETS = [
+  { value: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80", label: "Rumah — fasad modern" },
+  { value: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80", label: "Rumah — dua lantai" },
+  { value: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80", label: "Villa — kolam pribadi" },
+  { value: "https://images.unsplash.com/photo-1449844908441-8829872d2607?auto=format&fit=crop&w=1200&q=80", label: "Ruko — pinggir jalan" },
+  { value: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80", label: "Apartemen — interior" },
+];
 
 const EMPTY = {
   title: "",
   category: "rumah",
-  location: "",
-  listingType: "Dijual",
+  city: "",
   price: "",
   bedrooms: "",
   bathrooms: "",
   area: "",
-  certificate: "SHM",
   description: "",
-  image: PROPERTY_CATALOG[0]?.image ?? "",
+  image: IMAGE_PRESETS[0].value,
 };
-
-const IMAGE_OPTIONS = [...new Map(PROPERTY_CATALOG.map((item) => [item.image, item])).values()]
-  .slice(0, 8)
-  .map((item) => ({ value: item.image, label: `${propertyLabel(item.category)} — ${item.location}` }));
 
 function toForm(listing) {
   if (!listing) return EMPTY;
   return {
     title: listing.title ?? "",
     category: listing.category ?? "rumah",
-    location: listing.location ?? "",
-    listingType: listing.listingType ?? "Dijual",
+    city: listing.sellerName ? listing.location ?? "" : listing.location ?? "",
     price: listing.price ? String(listing.price) : "",
     bedrooms: String(listing.bedrooms ?? ""),
     bathrooms: String(listing.bathrooms ?? ""),
     area: String(listing.area ?? ""),
-    certificate: listing.certificate ?? "SHM",
     description: listing.description ?? "",
-    image: listing.image ?? EMPTY.image,
+    image: listing.image || EMPTY.image,
   };
 }
 
 function toPayload(values) {
   return {
     title: values.title.trim(),
-    category: values.category,
     kind: propertyLabel(values.category),
-    location: values.location.trim(),
-    listingType: values.listingType,
+    city: values.city.trim(),
     price: Math.round(Number(values.price) || 0),
     bedrooms: Number(values.bedrooms) || 0,
     bathrooms: Number(values.bathrooms) || 0,
     area: Number(values.area) || 0,
-    certificate: values.certificate,
     description: values.description.trim(),
     image: values.image,
   };
@@ -58,7 +54,7 @@ function toPayload(values) {
 function validate(values) {
   const errors = {};
   if (values.title.trim().length < 4) errors.title = "Judul minimal 4 karakter.";
-  if (values.location.trim().length < 3) errors.location = "Lokasi wajib diisi.";
+  if (values.city.trim().length < 2) errors.city = "Kota wajib diisi.";
   if (!(Number(values.price) > 0)) errors.price = "Harga harus lebih dari 0.";
   if (!(Number(values.area) > 0)) errors.area = "Luas bangunan harus lebih dari 0.";
   if (values.description.trim().length < 10) {
@@ -119,28 +115,20 @@ export default function PropertyForm({ initial, onSubmit, onCancel, submitLabel 
           <select value={values.category} onChange={update("category")} className={selectClass}>
             {propertyCategories.map((slug) => (
               <option key={slug} value={slug}>
-                {LISTING_TYPES[slug]?.unit ?? propertyLabel(slug)}
+                {propertyLabel(slug)}
               </option>
             ))}
           </select>
         </label>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[0.82rem] font-semibold text-ink">Status penawaran</span>
-          <select value={values.listingType} onChange={update("listingType")} className={selectClass}>
-            <option value="Dijual">Dijual</option>
-            <option value="Disewa">Disewa</option>
-          </select>
-        </label>
+        <Input
+          label="Kota"
+          value={values.city}
+          onChange={update("city")}
+          error={errors.city}
+          placeholder="Bandung"
+        />
       </div>
-
-      <Input
-        label="Lokasi"
-        value={values.location}
-        onChange={update("location")}
-        error={errors.location}
-        placeholder="Antapani, Bandung"
-      />
 
       <Input
         label="Harga (Rp)"
@@ -183,34 +171,21 @@ export default function PropertyForm({ initial, onSubmit, onCancel, submitLabel 
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[0.82rem] font-semibold text-ink">Sertifikat</span>
-          <select value={values.certificate} onChange={update("certificate")} className={selectClass}>
-            {["SHM", "HGB", "Strata", "AJB"].map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[0.82rem] font-semibold text-ink">Foto properti</span>
-          <select
-            value={values.image}
-            onChange={update("image")}
-            className={selectClass}
-            aria-label="Pilih foto properti"
-          >
-            {IMAGE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[0.82rem] font-semibold text-ink">Foto properti</span>
+        <select
+          value={values.image}
+          onChange={update("image")}
+          className={selectClass}
+          aria-label="Pilih foto properti"
+        >
+          {IMAGE_PRESETS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <label className="flex flex-col gap-1.5">
         <span className="text-[0.82rem] font-semibold text-ink">Deskripsi</span>

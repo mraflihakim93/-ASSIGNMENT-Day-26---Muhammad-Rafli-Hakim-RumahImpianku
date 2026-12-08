@@ -2,47 +2,23 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import AuthForm from "../components/AuthForm";
 
-const copy = {
-  login: {
-    title: "Masuk ke akun Anda",
-    subtitle:
-      "Setelah masuk, daftar penjual beserta kontak mereka terbuka. Data disimpan di perangkat Anda, jadi tidak perlu login ulang tiap buka tab.",
-    points: [
-      "Token dikirim lewat header Authorization di setiap request.",
-      "Akun demo Fake Store: johnd / m38rmF$ (akun dari API), atau pakai tombol demo.",
-    ],
-    linkText: "Belum punya akun?",
-    linkLabel: "Daftar gratis",
-    linkTo: "/register",
-  },
-  register: {
-    title: "Buat akun baru",
-    subtitle:
-      "Kurang dari satu menit. Cukup nama, email, dan password — tidak ada biaya sama sekali.",
-    points: [
-      "Setelah daftar, Anda bisa langsung masuk dengan akun yang baru dibuat.",
-      "Password tidak pernah disimpan di sisi aplikasi.",
-    ],
-    linkText: "Sudah punya akun?",
-    linkLabel: "Masuk saja",
-    linkTo: "/login",
-  },
-};
-
 const REASON_MESSAGE = {
   protected: "Halaman yang Anda tuju hanya bisa dibuka setelah masuk.",
   expired: "Sesi Anda sudah berakhir. Silakan masuk lagi untuk melanjutkan.",
 };
 
 export default function AuthPage({ mode = "login" }) {
-  const content = copy[mode] ?? copy.login;
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const isRegister = mode === "register";
+
   const reason = REASON_MESSAGE[params.get("reason")] ?? null;
+  const redirect = params.get("redirect");
+  const redirectQuery = redirect ? `&redirect=${encodeURIComponent(redirect)}` : "";
 
   return (
-    <section className="shell grid gap-10 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:py-16">
-      <div className="order-2 lg:order-1">
+    <section className="shell flex min-h-[calc(100vh-68px)] items-center justify-center py-12 lg:min-h-[calc(100vh-76px)] lg:py-16">
+      <div className="w-full max-w-[420px]">
         <button
           type="button"
           onClick={() => navigate("/")}
@@ -52,7 +28,7 @@ export default function AuthPage({ mode = "login" }) {
           Kembali ke beranda
         </button>
 
-        {reason && mode === "login" && (
+        {reason && (
           <p
             role="status"
             className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.85rem] font-medium text-amber-800"
@@ -61,32 +37,59 @@ export default function AuthPage({ mode = "login" }) {
           </p>
         )}
 
-        <span className="eyebrow">{mode === "login" ? "Selamat datang lagi" : "Akun baru"}</span>
-        <h1 className="mt-3 text-[clamp(1.6rem,3vw,2.2rem)]">{content.title}</h1>
-        <p className="mt-3 max-w-[44ch] text-[0.95rem] text-ink-soft">{content.subtitle}</p>
+        <div className="rounded-xl3 border border-line bg-white p-6 shadow-lift lg:p-8">
+          <span className="eyebrow">{isRegister ? "Akun baru" : "Selamat datang"}</span>
+          <h1 className="mt-3 text-[clamp(1.5rem,3vw,2rem)]">
+            {isRegister ? "Daftar akun" : "Masuk ke RumahImpian"}
+          </h1>
 
-        <ul className="mt-6 grid gap-2.5 text-[0.86rem] text-ink-soft">
-          {content.points.map((point) => (
-            <li key={point} className="flex items-start gap-2">
-              <ShieldCheck
-                className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
-                aria-hidden="true"
-              />
-              {point}
-            </li>
-          ))}
-        </ul>
+          <p className="mt-4 flex items-start gap-2 text-[0.82rem] text-ink-muted">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+            {isRegister
+              ? "Data akun Anda disimpan terpisah — pengunjung tidak masuk ke akun Anda."
+              : "Peran (pembeli/penjual) mengikuti akun Anda, tidak dipilih di halaman ini."}
+          </p>
 
-        <p className="mt-6 text-[0.86rem] text-ink-muted">
-          {content.linkText}{" "}
-          <Link to={content.linkTo} className="font-semibold text-brand-600 hover:underline">
-            {content.linkLabel}
-          </Link>
-        </p>
-      </div>
+          <div className="mt-6">
+            <AuthForm key={mode} mode={mode} />
+          </div>
 
-      <div className="order-1 rounded-xl3 border border-line bg-white p-6 shadow-lift lg:order-2 lg:p-8">
-        <AuthForm mode={mode} />
+          <p className="mt-6 text-center text-[0.86rem] text-ink-muted">
+            {isRegister ? (
+              <>
+                Sudah punya akun?{" "}
+                <Link
+                  to={`/login?${redirectQuery.replace(/^&/, "")}`}
+                  className="font-semibold text-brand-600 hover:underline"
+                >
+                  Masuk
+                </Link>
+              </>
+            ) : (
+              <>
+                Belum punya akun?{" "}
+                <Link
+                  to={`/register?${redirectQuery.replace(/^&/, "")}`}
+                  className="font-semibold text-brand-600 hover:underline"
+                >
+                  Daftar gratis
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+
+        <Link
+          to="/"
+          className="mt-4 flex items-center justify-between gap-3 rounded-xl2 border border-line bg-cloud px-4 py-3 transition hover:border-brand-600 hover:bg-brand-50"
+        >
+          <span>
+            <span className="block text-[0.82rem] font-bold text-ink">Masih ingin melihat-lihat?</span>
+            <span className="block text-[0.78rem] text-ink-muted">
+              Pengunjung tetap bisa menjelajah katalog tanpa akun.
+            </span>
+          </span>
+        </Link>
       </div>
     </section>
   );
