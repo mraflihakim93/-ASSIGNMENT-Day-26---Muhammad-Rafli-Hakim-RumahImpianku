@@ -4,7 +4,7 @@ Aplikasi web untuk jual-beli properti. Ada katalog rumah, ruko, villa, dan
 apartemen, daftar penjual, halaman masuk/daftar akun, dan halaman untuk mengelola
 properti (tambah, ubah, hapus).
 
-**Situs live:** https://rumahimpianrindu.netlify.app/
+**Web Deploy:** https://rumahimpianrindu.netlify.app/
 
 ---
 
