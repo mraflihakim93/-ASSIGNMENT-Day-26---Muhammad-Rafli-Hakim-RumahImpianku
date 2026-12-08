@@ -1,10 +1,51 @@
-import { apiClient, authClient, ApiError } from "./apiClient";
+import { apiClient, ApiError } from "./apiClient";
+import { localAuth } from "./localAuth";
+import {
+  readLocalProducts,
+  writeLocalProducts,
+  hasSeededProducts,
+  markSeededProducts,
+  nextLocalId,
+} from "./localStore";
 import {
   listingTypeBySlug,
   listingTypeSlugs,
+  PROPERTY_CATALOG,
 } from "../data/storeTheme";
 
 export const propertyCategories = listingTypeSlugs;
+
+// Mode "frontend saja": semua data disimpan di browser, tanpa backend.
+// Diaktifkan lewat VITE_LOCAL_MODE=true (dipakai untuk deploy statis).
+const LOCAL_MODE = String(import.meta.env?.VITE_LOCAL_MODE ?? "").toLowerCase() === "true";
+
+function slugToCategoryLabel(slug) {
+  return listingTypeBySlug(slug)?.unit ?? slug;
+}
+
+// Ubah katalog statis menjadi bentuk baris "backend" agar bisa lewat mapper yang sama.
+function seedRowsFromCatalog() {
+  return PROPERTY_CATALOG.map((item, index) => ({
+    id: index + 1,
+    sellerId: null,
+    sellerName: null,
+    title: item.title,
+    category: slugToCategoryLabel(item.category),
+    city: item.location,
+    price: item.price,
+    bedrooms: item.bedrooms ?? 0,
+    bathrooms: item.bathrooms ?? 0,
+    area: item.area ?? 0,
+    description: item.description ?? "",
+    image: item.image ?? "",
+  }));
+}
+
+function ensureLocalSeed() {
+  if (hasSeededProducts() && readLocalProducts().length > 0) return;
+  writeLocalProducts(seedRowsFromCatalog());
+  markSeededProducts();
+}
 
 function usdToIdr(value) {
   return Math.round(Number(value || 0) * 15800);
@@ -90,8 +131,21 @@ export function toBackendPayload(listing) {
 }
 
 async function fetchProducts({ signal } = {}) {
-  const result = await apiClient.get("/products", { signal });
-  return Array.isArray(result?.data) ? result.data : [];
+  if (LOCAL_MODE) {
+    ensureLocalSeed();
+    return readLocalProducts();
+  }
+  try {
+    const result = await apiClient.get("/products", { signal });
+    return Array.isArray(result?.data) ? result.data : [];
+  } catch (error) {
+    // Backend tidak terjangkau (mis. hosting statis): pakai data lokal.
+    if (error?.status === 0) {
+      ensureLocalSeed();
+      return readLocalProducts();
+    }
+    throw error;
+  }
 }
 
 export const productService = {
@@ -121,12 +175,24 @@ export const productService = {
   },
 
   async detail(id, { signal } = {}) {
+    if (LOCAL_MODE) {
+      ensureLocalSeed();
+      const row = readLocalProducts().find((item) => String(item.id) === String(id));
+      if (!row) throw new ApiError("Properti tidak ditemukan.", 404, null);
+      return mapBackendProduct(row);
+    }
     try {
       const result = await apiClient.get(`/products/${id}`, { signal });
       if (!result?.data) throw new ApiError("Properti tidak ditemukan.", 404, null);
       return mapBackendProduct(result.data);
     } catch (error) {
       if (error.status === 404) {
+        throw new ApiError("Properti tidak ditemukan.", 404, null);
+      }
+      if (error.status === 0) {
+        ensureLocalSeed();
+        const row = readLocalProducts().find((item) => String(item.id) === String(id));
+        if (row) return mapBackendProduct(row);
         throw new ApiError("Properti tidak ditemukan.", 404, null);
       }
       throw error;
@@ -151,20 +217,50 @@ export const productService = {
   },
 
   async create(payload, { token, signal } = {}) {
+    if (LOCAL_MODE) {
+      ensureLocalSeed();
+      const row = {
+        id: nextLocalId(),
+        sellerId: null,
+        sellerName: null,
+        ...toBackendPayload(payload),
+      };
+      writeLocalProducts([row, ...readLocalProducts()]);
+      return mapBackendProduct(row);
+    }
     const result = await apiClient.post("/products", toBackendPayload(payload), { token, signal });
     return result?.data ? mapBackendProduct(result.data) : result;
   },
 
   async update(id, payload, { token, signal } = {}) {
+    if (LOCAL_MODE) {
+      const rows = readLocalProducts();
+      const index = rows.findIndex((item) => String(item.id) === String(id));
+      if (index < 0) throw new ApiError("Properti tidak ditemukan.", 404, null);
+      const updated = { ...rows[index], ...toBackendPayload(payload) };
+      rows[index] = updated;
+      writeLocalProducts(rows);
+      return mapBackendProduct(updated);
+    }
     const result = await apiClient.put(`/products/${id}`, toBackendPayload(payload), { token, signal });
     return result?.data ? mapBackendProduct(result.data) : result;
   },
 
   async remove(id, { token, signal } = {}) {
+    if (LOCAL_MODE) {
+      writeLocalProducts(
+        readLocalProducts().filter((item) => String(item.id) !== String(id))
+      );
+      return { success: true };
+    }
     return apiClient.delete(`/products/${id}`, { token, signal });
   },
 
   async mine({ token, signal } = {}) {
+    if (LOCAL_MODE) {
+      ensureLocalSeed();
+      return readLocalProducts().map(mapBackendProduct);
+    }
     const result = await apiClient.get("/products/mine/list", { token, signal });
     return Array.isArray(result?.data) ? result.data.map(mapBackendProduct) : [];
   },
@@ -174,10 +270,40 @@ export function propertyLabel(slug) {
   return listingTypeBySlug(slug)?.unit ?? slug;
 }
 
+// Daftar penjual contoh untuk mode lokal (tanpa backend).
+const LOCAL_SELLERS = [
+  {
+    id: 1,
+    name: "Sari Nugraheni",
+    email: "sari@rumahimpian.id",
+    role: "Penjual",
+    city: "Bandung",
+    totalListings: 0,
+  },
+  {
+    id: 2,
+    name: "Budi Santoso",
+    email: "budi@rumahimpian.id",
+    role: "Penjual",
+    city: "Bandung",
+    totalListings: 0,
+  },
+];
+
+async function fetchSellers({ signal } = {}) {
+  if (LOCAL_MODE) return LOCAL_SELLERS;
+  try {
+    const result = await apiClient.get("/sellers", { signal });
+    return Array.isArray(result?.data) ? result.data : [];
+  } catch (error) {
+    if (error?.status === 0) return LOCAL_SELLERS;
+    throw error;
+  }
+}
+
 export const userService = {
   async list({ limit = 8, skip = 0, q = "", signal } = {}) {
-    const result = await apiClient.get("/sellers", { signal });
-    let list = (Array.isArray(result?.data) ? result.data : []).map(toAgent);
+    let list = (await fetchSellers({ signal })).map(toAgent);
     if (q) {
       const needle = q.trim().toLowerCase();
       list = list.filter((user) =>
@@ -194,8 +320,7 @@ export const userService = {
   },
 
   async detail(id, { signal } = {}) {
-    const result = await apiClient.get("/sellers", { signal });
-    const found = (Array.isArray(result?.data) ? result.data : []).find(
+    const found = (await fetchSellers({ signal })).find(
       (row) => String(row.id) === String(id)
     );
     if (!found) throw new ApiError("Penjual tidak ditemukan.", 404, null);
@@ -212,51 +337,39 @@ export const userService = {
   },
 };
 
-function splitName(name = "") {
-  const parts = String(name).trim().split(/\s+/);
-  return { firstName: parts[0] ?? "", lastName: parts.slice(1).join(" ") };
+// Mode "frontend saja": akun disimpan di localStorage browser, tanpa backend.
+// Token dibuat sederhana agar alur sesi & protected route tetap berjalan.
+function createLocalToken(user) {
+  const payload = {
+    sub: user.id,
+    email: user.email,
+    role: user.role,
+    // berlaku 7 hari
+    exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+  };
+  const encode = (obj) =>
+    btoa(JSON.stringify(obj)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return `${encode({ alg: "local", typ: "JWT" })}.${encode(payload)}.local`;
 }
 
-// Autentikasi backend RumahImpian. Response: { success, message, token, data }.
 export const authService = {
-  async login({ email, password }, { signal } = {}) {
-    const result = await authClient.post(
-      "/auth/login",
-      { email: String(email ?? "").trim(), password },
-      { signal }
-    );
-    const user = result?.data ?? {};
-    const { firstName, lastName } = splitName(user.name);
+  async login({ email, password }) {
+    const user = await localAuth.login({ email, password });
+    const token = createLocalToken(user);
     return {
-      accessToken: result.token,
-      refreshToken: result.token,
-      user: {
-        id: user.id,
-        username: user.email,
-        email: user.email ?? "",
-        firstName,
-        lastName,
-        role: user.role ?? "Pembeli",
-      },
+      accessToken: token,
+      refreshToken: token,
+      user,
     };
   },
 
-  async register({ name, email, password, role }, { signal } = {}) {
-    const result = await authClient.post(
-      "/auth/register",
-      {
-        name: String(name ?? "").trim(),
-        email: String(email ?? "").trim(),
-        password,
-        role,
-      },
-      { signal }
-    );
-    return result;
+  async register({ name, email, password, role }) {
+    const user = await localAuth.register({ name, email, password, role });
+    return { success: true, data: user };
   },
 
-  me(token, { signal } = {}) {
-    return authClient.get("/auth/me", { token, signal });
+  async me(token) {
+    return { success: true, data: null, token };
   },
 };
 
