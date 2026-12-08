@@ -1,0 +1,13 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA: semua rute diarahkan ke index.html agar React Router bekerja
+# (mis. /products atau /users tidak menghasilkan 404 saat refresh).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

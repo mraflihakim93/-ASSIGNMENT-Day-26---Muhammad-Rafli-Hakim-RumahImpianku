@@ -43,12 +43,12 @@ export default function AuthPage({ mode = "login" }) {
             {isRegister ? "Daftar akun" : "Masuk ke RumahImpian"}
           </h1>
 
-          <p className="mt-4 flex items-start gap-2 text-[0.82rem] text-ink-muted">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-            {isRegister
-              ? "Data akun Anda disimpan terpisah — pengunjung tidak masuk ke akun Anda."
-              : "Peran (pembeli/penjual) mengikuti akun Anda, tidak dipilih di halaman ini."}
-          </p>
+          {!isRegister && (
+            <p className="mt-4 flex items-start gap-2 text-[0.82rem] text-ink-muted">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+              Peran (pembeli/penjual) mengikuti akun Anda, tidak dipilih di halaman ini.
+            </p>
+          )}
 
           <div className="mt-6">
             <AuthForm key={mode} mode={mode} />
