@@ -15,8 +15,8 @@ Akun lain juga tersedia, lihat `backend/README.md`.
 
 ## 1. Membangun aplikasi frontend menggunakan React.js
 
-Aplikasi dibangun dengan **React 18 + Vite** dan didekomposisi menjadi halaman,
-komponen, hooks, dan service.
+Aplikasi dibangun dengan **React 18 + Vite** dan dipecah menjadi beberapa bagian:
+halaman, komponen, hooks, dan service.
 
 | Bagian | Lokasi |
 |---|---|
@@ -30,9 +30,10 @@ komponen, hooks, dan service.
 | Styling | Tailwind CSS 3, tema di `tailwind.config.js` |
 
 Prinsip yang diterapkan:
-- **Komponen reusable** dengan props, tidak ada markup yang diduplikasi.
-- **Hooks** untuk logika data (`useApi` menangani loading/error/abort).
-- **Context API** untuk sesi login, tanpa state management eksternal.
+- **Komponen reusable (bisa dipakai ulang)** lewat props, jadi tidak ada markup
+  yang ditulis dua kali.
+- **Hooks** untuk mengurus data (`useApi` menangani loading/error/abort).
+- **Context API** untuk sesi login, tanpa library state management tambahan.
 
 ---
 
@@ -42,7 +43,7 @@ Frontend mengambil data dari **backend sendiri** (Express + MySQL, folder
 `backend/`), sesuai case study marketplace. Backend menyimpan properti di tabel
 `products` dan penjual di tabel `users`.
 
-**Layer API**
+**Bagian yang mengurus API**
 - `src/services/apiClient.js` — pembungkus `fetch` dengan `ApiError`,
   `AbortController`, header `Authorization`, dan alamat API dari `.env`
   (`VITE_API_BASE_URL` / `VITE_AUTH_BASE_URL`).
@@ -178,12 +179,12 @@ dialihkan ke halaman login; setelah login, kembali ke `/users`.
 
   | Commit | Isi |
   |---|---|
-  | `54e206e` | Menghapus artefak `preview.html` dan `build-preview.mjs` |
-  | `068130b` | Migrasi ke Fake Store API + mapping katalog properti |
-  | `c4cdf4b` | Protected route berbasis token & perbaikan navigasi |
-  | `d80021f` | Katalog properti & halaman kelola CRUD |
-  | `b6270ba` | README ringkas |
-  | `da9e0b6` | Konfigurasi API via `.env` & perlindungan file rahasia |
+  | `efbdb64` | Menghapus file sisa pratinjau (`preview.html`, `build-preview.mjs`) |
+  | `f558be6` | Migrasi ke Fake Store API + mapping katalog properti |
+  | `0245ade` | Protected route berbasis token & perbaikan navigasi |
+  | `be4b58a` | Katalog properti & halaman kelola CRUD |
+  | `911afb3` | README ringkas |
+  | `65d703e` | Konfigurasi API via `.env` & perlindungan file rahasia |
 
 - `.gitignore` mengecualikan `node_modules`, `dist`, `.env*`
   (kecuali `.env.example`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `.npmrc`.
