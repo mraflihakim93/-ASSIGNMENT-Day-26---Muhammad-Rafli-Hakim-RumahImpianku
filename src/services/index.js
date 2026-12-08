@@ -11,12 +11,39 @@ import {
   listingTypeBySlug,
   listingTypeSlugs,
   PROPERTY_CATALOG,
+  mapProduct,
 } from "../data/storeTheme";
 
 export const propertyCategories = listingTypeSlugs;
 
 // Kalau VITE_LOCAL_MODE=true, data diambil dari browser, bukan backend.
 const LOCAL_MODE = String(import.meta.env?.VITE_LOCAL_MODE ?? "").toLowerCase() === "true";
+
+const FAKE_PRODUCTS_URL = "https://fakestoreapi.com/products";
+
+// Ambil katalog dari Fake Store API lalu petakan ke properti.
+async function fetchFakeProducts(signal) {
+  const res = await fetch(FAKE_PRODUCTS_URL, { signal });
+  if (!res.ok) throw new Error("Gagal memuat katalog contoh.");
+  const list = await res.json();
+  return (Array.isArray(list) ? list : []).map((item, index) => {
+    const mapped = mapProduct(item, index);
+    return {
+      id: mapped.id,
+      sellerId: null,
+      sellerName: null,
+      title: mapped.title,
+      category: mapped.kind,
+      city: mapped.location,
+      price: mapped.price,
+      bedrooms: mapped.bedrooms ?? 0,
+      bathrooms: mapped.bathrooms ?? 0,
+      area: mapped.area ?? 0,
+      description: mapped.description ?? "",
+      image: mapped.image ?? "",
+    };
+  });
+}
 
 function slugToCategoryLabel(slug) {
   return listingTypeBySlug(slug)?.unit ?? slug;
@@ -44,6 +71,22 @@ function ensureLocalSeed() {
   if (hasSeededProducts() && readLocalProducts().length > 0) return;
   writeLocalProducts(seedRowsFromCatalog());
   markSeededProducts();
+}
+
+// Isi katalog dari Fake Store API bila browser ini belum punya data.
+async function ensureFakeSeed(signal) {
+  if (hasSeededProducts() && readLocalProducts().length > 0) return;
+  try {
+    const rows = await fetchFakeProducts(signal);
+    if (rows.length > 0) {
+      writeLocalProducts(rows);
+      markSeededProducts();
+      return;
+    }
+  } catch {
+    /* jaringan gagal: pakai katalog statis di bawah */
+  }
+  ensureLocalSeed();
 }
 
 function usdToIdr(value) {
@@ -131,7 +174,7 @@ export function toBackendPayload(listing) {
 
 async function fetchProducts({ signal } = {}) {
   if (LOCAL_MODE) {
-    ensureLocalSeed();
+    await ensureFakeSeed(signal);
     return readLocalProducts();
   }
   try {
@@ -140,7 +183,7 @@ async function fetchProducts({ signal } = {}) {
   } catch (error) {
     // Kalau backend tidak bisa dihubungi, pakai data yang ada di browser.
     if (error?.status === 0) {
-      ensureLocalSeed();
+      await ensureFakeSeed(signal);
       return readLocalProducts();
     }
     throw error;
@@ -175,7 +218,7 @@ export const productService = {
 
   async detail(id, { signal } = {}) {
     if (LOCAL_MODE) {
-      ensureLocalSeed();
+      await ensureFakeSeed(signal);
       const row = readLocalProducts().find((item) => String(item.id) === String(id));
       if (!row) throw new ApiError("Properti tidak ditemukan.", 404, null);
       return mapBackendProduct(row);
@@ -189,7 +232,7 @@ export const productService = {
         throw new ApiError("Properti tidak ditemukan.", 404, null);
       }
       if (error.status === 0) {
-        ensureLocalSeed();
+        await ensureFakeSeed(signal);
         const row = readLocalProducts().find((item) => String(item.id) === String(id));
         if (row) return mapBackendProduct(row);
         throw new ApiError("Properti tidak ditemukan.", 404, null);
@@ -217,7 +260,7 @@ export const productService = {
 
   async create(payload, { token, signal } = {}) {
     if (LOCAL_MODE) {
-      ensureLocalSeed();
+      await ensureFakeSeed(signal);
       const row = {
         id: nextLocalId(),
         sellerId: null,
@@ -257,7 +300,7 @@ export const productService = {
 
   async mine({ token, signal } = {}) {
     if (LOCAL_MODE) {
-      ensureLocalSeed();
+      await ensureFakeSeed(signal);
       return readLocalProducts().map(mapBackendProduct);
     }
     const result = await apiClient.get("/products/mine/list", { token, signal });

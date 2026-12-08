@@ -54,17 +54,71 @@ export function isLocalMode() {
   return true;
 }
 
+const FAKE_USERS_URL = "https://fakestoreapi.com/users";
+
+let fakeUsersCache = null;
+
+// Ambil daftar akun dari Fake Store API (sekali, lalu di-cache).
+async function loadFakeUsers() {
+  if (fakeUsersCache) return fakeUsersCache;
+  const res = await fetch(FAKE_USERS_URL);
+  if (!res.ok) throw new Error("Gagal memuat akun contoh.");
+  const list = await res.json();
+  fakeUsersCache = Array.isArray(list) ? list : [];
+  return fakeUsersCache;
+}
+
+// Fake Store tidak punya peran. Separuh akun dibuat Penjual, separuh Pembeli.
+function roleForFakeUser(user) {
+  return user.id % 2 === 1 ? "Penjual" : "Pembeli";
+}
+
+function publicFakeUser(user) {
+  const name =
+    user.name?.firstname && user.name?.lastname
+      ? `${user.name.firstname} ${user.name.lastname}`
+      : user.username ?? user.email;
+  return {
+    id: user.id,
+    username: user.username ?? user.email,
+    email: user.email,
+    firstName: user.name?.firstname ?? user.username ?? "",
+    lastName: user.name?.lastname ?? "",
+    role: roleForFakeUser(user),
+    name,
+  };
+}
+
 export const localAuth = {
   async login({ email, password }) {
     const target = normalizeEmail(email);
+
+    // 1) Akun yang didaftarkan sendiri di browser ini.
     const account = readAccounts().find((item) => item.email === target);
-    if (!account) {
-      throw new Error("Email belum terdaftar. Silakan daftar dulu.");
+    if (account) {
+      if (account.passwordHash !== hashPassword(password)) {
+        throw new Error("Email atau password salah.");
+      }
+      return publicUser(account);
     }
-    if (account.passwordHash !== hashPassword(password)) {
-      throw new Error("Email atau password salah.");
+
+    // 2) Akun contoh dari Fake Store API (bisa login dengan email atau username).
+    try {
+      const users = await loadFakeUsers();
+      const found = users.find(
+        (u) =>
+          String(u.email).toLowerCase() === target ||
+          String(u.username).toLowerCase() === target
+      );
+      if (found && found.password === password) {
+        return publicFakeUser(found);
+      }
+      if (found) throw new Error("Email atau password salah.");
+    } catch {
+      /* jaringan gagal: lanjut ke pesan di bawah */
     }
-    return publicUser(account);
+
+    throw new Error("Email belum terdaftar. Silakan daftar dulu.");
   },
 
   async register({ name, email, password, role }) {

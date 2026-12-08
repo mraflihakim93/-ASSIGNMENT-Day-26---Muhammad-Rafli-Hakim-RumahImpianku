@@ -54,6 +54,14 @@ export default function AuthPage({ mode = "login" }) {
             <AuthForm key={mode} mode={mode} />
           </div>
 
+          {!isRegister && (
+            <div className="mt-4 rounded-xl bg-cloud p-3 text-[0.78rem] text-ink-soft">
+              <p className="font-semibold text-ink">Akun contoh (Fake Store API)</p>
+              <p>Penjual: john@gmail.com / m38rmF$</p>
+              <p>Pembeli: morrison@gmail.com / 83r5^_</p>
+            </div>
+          )}
+
           <p className="mt-6 text-center text-[0.86rem] text-ink-muted">
             {isRegister ? (
               <>
